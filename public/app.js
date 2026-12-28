@@ -101,8 +101,8 @@ function applyConversation(conversation, messagePosition) {
         scrollTop: messagePosition ? messagePosition.scrollTop : currentUi.scrollTop,
     });
     const activeRequest = activeRequests.get(conversation.id);
-    byId('send').disabled = Boolean(activeRequest);
-    byId('stop').disabled = !activeRequest;
+    byId('save-note').disabled = byId('send').disabled = Boolean(activeRequest);
+    byId('stop').disabled = !activeRequest || Boolean(activeRequest.note);
     const unresolved = Object.values(getRequests(conversation.id));
     const retryTarget = byId('retry-target');
     retryTarget.replaceChildren();
@@ -111,7 +111,7 @@ function applyConversation(conversation, messagePosition) {
         retryTarget.append(option);
     });
     retryTarget.hidden = unresolved.length < 2;
-    byId('retry').hidden = !unresolved.length;
+    byId('retry').hidden = Boolean(activeRequest) || !unresolved.length;
     byId('retry').textContent = unresolved.length === 1
         ? 'Retry: ' + unresolved[0].content.slice(0, 48)
         : 'Retry selected unresolved request';
@@ -161,7 +161,7 @@ async function createConversationForFirstMessage(content) {
     if (creatingConversation) return null;
     const version = ++loadVersion;
     creatingConversation = { version, content };
-    byId('send').disabled = true;
+    byId('save-note').disabled = byId('send').disabled = true;
     setConversationStatus(null, 'Creating chat…');
     try {
         const { conversation } = await request('/api/conversations', {
@@ -178,7 +178,7 @@ async function createConversationForFirstMessage(content) {
         throw error;
     } finally {
         creatingConversation = null;
-        if (!activeConversation) byId('send').disabled = false;
+        if (!activeConversation) byId('save-note').disabled = byId('send').disabled = false;
     }
 }
 
@@ -196,7 +196,7 @@ async function submitRequest(conversation, requestState) {
     activeRequests.set(conversation.id, requestState);
     saveRequest(requestState);
     if (activeConversation && activeConversation.id === conversation.id) {
-        byId('send').disabled = true;
+        byId('save-note').disabled = byId('send').disabled = true;
         byId('stop').disabled = false;
         byId('retry').hidden = true;
     }
@@ -234,9 +234,36 @@ async function submitRequest(conversation, requestState) {
     }
 }
 
-async function sendMessage(event) {
+async function saveNote(conversation, rawDraft) {
+    const id = conversation.id;
+    activeRequests.set(id, { note: true });
+    if (activeConversation?.id === id) {
+        byId('save-note').disabled = byId('send').disabled = true;
+        byId('retry').hidden = true;
+    }
+    setConversationStatus(id, 'Saving note…');
+    let updated;
+    try {
+        const result = await request('/api/conversations/' + encodeURIComponent(id) + '/messages', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'user', content: rawDraft }),
+        });
+        updated = result.conversation;
+        clearSubmittedDraft({ conversationId: id, content: rawDraft });
+        setConversationStatus(id, 'Note saved locally.');
+        refreshList().catch(() => {});
+    } catch (error) {
+        setConversationStatus(id, 'Could not confirm note save. Check the chat before retrying. ' + error.message);
+    } finally {
+        activeRequests.delete(id);
+        if (activeConversation?.id === id) applyConversation(updated || activeConversation, captureMessagePosition());
+    }
+}
+
+async function sendMessage(event, note = false) {
     event.preventDefault();
-    const content = byId('draft').value.trim();
+    const rawDraft = byId('draft').value;
+    const content = rawDraft.trim();
     if (!content) return;
     persistVisibleDraft();
     let conversation = activeConversation;
@@ -246,9 +273,10 @@ async function sendMessage(event) {
         if (!conversation) return;
     }
     if (activeRequests.has(conversation.id)) {
-        status('A response is already running for this chat.');
+        status('This chat is still saving or waiting for a response.');
         return;
     }
+    if (note) return saveNote(conversation, rawDraft);
     return submitRequest(conversation, { conversationId: conversation.id, requestId: crypto.randomUUID(), content });
 }
 
@@ -284,6 +312,7 @@ async function loadRuntime() {
 
 byId('new-chat').onclick = () => createChat().catch(error => status(error.message));
 byId('composer').onsubmit = sendMessage;
+byId('save-note').onclick = event => sendMessage(event, true).catch(error => status(error.message));
 byId('retry').onclick = () => {
     if (!activeConversation || activeRequests.has(activeConversation.id)) return;
     const unresolved = Object.values(getRequests(activeConversation.id));
@@ -357,6 +386,9 @@ byId('delete-chat').onclick = async () => {
         renderMessages([]);
         byId('context-notice').textContent = '';
         byId('context-notice').hidden = true;
+        byId('save-note').disabled = byId('send').disabled = false;
+        byId('stop').disabled = true;
+        byId('retry').hidden = byId('retry-target').hidden = true;
         status('Chat deleted.');
         refreshList();
     } catch (error) { status(error.message); }

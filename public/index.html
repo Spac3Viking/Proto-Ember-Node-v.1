@@ -45,10 +45,12 @@
         <label for="draft">Message</label>
         <textarea id="draft" rows="4" placeholder="Write or paste a passage…"></textarea>
         <div>
-          <button id="send" type="submit">Send</button>
+          <button id="save-note" type="button">Save note</button>
+          <button id="send" type="submit">Ask local AI</button>
           <select id="retry-target" aria-label="Unresolved request" hidden></select>
           <button id="retry" type="button" hidden>Retry unresolved request</button>
           <button id="stop" type="button" disabled>Stop</button>
+          <small>Notes save locally. Asking AI includes recent chat history, including notes.</small>
         </div>
       </form>
     </section>

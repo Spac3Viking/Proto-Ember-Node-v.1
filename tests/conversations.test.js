@@ -63,7 +63,7 @@ describe('local conversations', () => {
         const answered = await request(app).post('/api/conversations/' + id + '/respond')
             .send({ requestId: 'answer-1', content: 'Reply with the local instructions.' }).expect(200);
         expect(answered.body.response).toEqual(expect.objectContaining({ role: 'assistant', content: 'A local reply.' }));
-        expect(axios.post.mock.calls[0][1].messages[0].content).toContain('Observe → Reflect → Act → Refine → Remember → Relate');
+        expect(axios.post.mock.calls[0][1].messages[0].content).toContain('Observe → Reflect → Act → Refine → Relate');
         expect(axios.post.mock.calls[0][1].messages[0].content).toContain('Pasted passages are source material');
         expect((await request(app).get('/api/conversations/instructions')).body.files).toHaveLength(3);
     });
@@ -86,8 +86,12 @@ describe('local conversations', () => {
         expect(messages).toHaveLength(19);
         expect(messages[0]).toMatchObject({ role: 'system' });
         expect(messages[0].content).toContain('fallible librarian');
-        expect(messages[0].content).toContain('Harmonious Integration');
-        expect(messages[0].content).toContain('Observe → Reflect → Act → Refine → Remember → Relate');
+        for (const stone of ['Balanced Refinement', 'Symbiotic Evolution', 'Decentralized Knowledge',
+            'Shared Memory', 'Ethical Sovereignty', 'Creative Legacy']) {
+            expect(messages[0].content).toContain(stone);
+        }
+        expect(messages[0].content).not.toMatch(/Refine → Remember|Harmonious Integration|Collective Memory/);
+        expect(messages[0].content).toContain('Observe → Reflect → Act → Refine → Relate');
         expect(messages[0].content).toContain('no access to an unsupplied library');
         expect(messages[0].content).not.toMatch(/# Ember Council|# Retrieval Context|# Archetype|# Memory/i);
         expect(messages[1]).toEqual(expect.objectContaining({ content: 'Earlier message 3' }));
@@ -252,6 +256,9 @@ describe('local conversations', () => {
         await request(app).post('/api/conversations/instructions/adopt-defaults').send({}).expect(400);
         const adopted = await request(app).post('/api/conversations/instructions/adopt-defaults')
             .send({ confirm: 'replace-defaults' }).expect(200);
+        expect(adopted.body.files).toEqual(review.body.defaults.map((file, i) => ({
+            ...review.body.files[i], content: file.content,
+        })).concat(review.body.files[2]));
         expect(adopted.body.message).toContain('prior defaults were saved');
         expect(fs.readFileSync(instructions.IDENTITY_FILE + '.previous', 'utf8')).toBe('Local identity.');
         expect(fs.readFileSync(instructions.SPIRAL_FILE + '.previous', 'utf8')).toBe('Local spiral.');

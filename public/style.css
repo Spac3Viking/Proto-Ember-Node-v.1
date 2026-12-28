@@ -95,6 +95,7 @@ aside { background: var(--panel); border-right: 1px solid var(--line); }
 .assistant { border-color: var(--green); }
 .assistant strong { color: var(--green); }
 #composer { border-top: 1px solid var(--line); display: grid; gap: .55rem; grid-area: composer; padding-top: .9rem; }
+#composer > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 textarea { min-height: 7rem; resize: vertical; width: 100%; }
 #context-notice, .notice { border-left: 2px solid var(--amber); color: var(--muted); font-size: .85rem; margin: 0; padding-left: .65rem; }
 #instruction-files pre, #instruction-defaults pre { color: var(--green); font: .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }

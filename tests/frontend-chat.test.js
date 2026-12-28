@@ -35,7 +35,7 @@ function boot(fetch) {
         isVisible() { return !this.hidden && (!this.parentDetails || this.parentDetails.open); }
     }
     const ids = [
-        'save-status', 'draft', 'messages', 'chat-title', 'send', 'stop', 'retry', 'retry-target',
+        'save-status', 'draft', 'messages', 'chat-title', 'save-note', 'send', 'stop', 'retry', 'retry-target',
         'context-notice', 'conversation-list', 'conversation-status', 'new-chat', 'composer',
         'rename-chat', 'delete-chat', 'export-chat', 'toggle-sidebar', 'settings-button',
         'model-select', 'runtime-status', 'instructions-button', 'instructions', 'instruction-files',
@@ -325,4 +325,36 @@ test('panels close with their controls or Escape and return focus to their opene
     expect(elements['chat-tools'].open).toBe(true);
     expect(elements['instructions-button'].isVisible()).toBe(true);
     expect(elements['instructions-button'].focused).toBe(true);
+});
+
+test.each([true, false])('local note bypasses AI and protects newer writing (saved: %s)', async saved => {
+    const pending = deferred();
+    const chat = { id: 'local', title: 'Bench', messages: [] };
+    const writes = [];
+    const { elements, storage } = boot((url, options = {}) => {
+        if (options.method === 'POST') writes.push(url);
+        if (url === '/api/conversations') return response({ conversation: chat, conversations: [] });
+        if (url.endsWith('/messages')) return pending.promise;
+        return response({ available: false, models: [] });
+    });
+    const event = { preventDefault() {} };
+    elements.draft.value = 'Hinge binds.';
+    const saving = elements['save-note'].onclick(event);
+    await flush();
+    expect(elements.send.disabled).toBe(true);
+    expect(elements.stop.disabled).toBe(true);
+    if (saved) {
+        elements.draft.value = 'New observation';
+        elements.draft.oninput();
+    }
+    pending.resolve(await response(saved
+        ? { conversation: { ...chat, messages: [{ role: 'user', content: 'Hinge binds.' }] } }
+        : { error: 'disk full' }, saved));
+    await saving;
+    expect(writes).toEqual(['/api/conversations', '/api/conversations/local/messages']);
+    expect(elements.messages.children).toHaveLength(saved ? 1 : 0);
+    expect(elements.draft.value).toBe(saved ? 'New observation' : 'Hinge binds.');
+    expect(storage.has('ember-node-draft:requests:local')).toBe(false);
+    expect(elements['save-status'].textContent).toContain(saved ? 'Note saved' : 'disk full');
+    expect(elements['save-note'].disabled).toBe(false);
 });
