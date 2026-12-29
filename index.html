@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="notebook.css">
   <script defer src="core.js"></script>
+  <script defer src="backup.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="notebook.js"></script>
   <script defer src="offline.js"></script>
@@ -36,9 +37,22 @@
         <button id="download">Download .md</button>
       </div>
       <p role="status" id="status">Opening notebook…</p>
-      <small>Browser data can be cleared. Download a plain-text copy for safekeeping.
-        Open a .md or .txt file here to resume. Files stay on this device.</small>
+      <div class="actions backup-actions">
+        <button id="backup">Back up all notes</button>
+        <button id="restore">Restore backup</button>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        <small>Browser data can be cleared. Keep a copy somewhere safe.</small>
+      </div>
     </section>
   </main>
+  <dialog id="backup-dialog" aria-labelledby="backup-heading">
+    <h2 id="backup-heading">Notebook backup</h2>
+    <p id="summary"></p>
+    <p>This file is unencrypted. Anyone with the file can read your notes.</p>
+    <div class="actions">
+      <a id="save-backup">Download backup</a>
+      <button id="close-backup">Cancel</button>
+    </div>
+  </dialog>
 </body>
 </html>
