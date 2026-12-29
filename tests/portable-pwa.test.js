@@ -27,7 +27,7 @@ test('the static package includes only portable assets and resolves under a proj
         expect(fs.existsSync(path.join(dir, file))).toBe(true);
     }
     expect(fs.readdirSync(dir).sort()).toEqual([
-        '.nojekyll', 'atlas.js', 'backup.js', 'core.js', 'ember-node-icon.png', 'icon-180.png', 'icon-192.png',
+        '.nojekyll', 'atlas.js', 'backup.js', 'core.js', 'ember-node-icon.png', 'handoff.js', 'icon-180.png', 'icon-192.png',
         'icon-512.png', 'index.html', 'manifest.webmanifest', 'notebook.css',
         'notebook.js', 'offline.js', 'storage.js', 'style.css', 'sw.js',
     ]);

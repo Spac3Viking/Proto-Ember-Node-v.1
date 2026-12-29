@@ -23,6 +23,17 @@ This version runs the portable notebook. Desktop conversations, AI and personal
 files are never uploaded to Pages by the app. See [Pass 05](docs/PASS_05_PWA.md)
 for packaging, updates and field checks.
 
+## Exchange notes with ChatGPT
+
+Open **AI handoff** and enter a question. Choose saved notes or expand
+**Add a field pin**. Review and edit **Preview handoff**, then **Copy** the
+text into ChatGPT. You can also use **Share** where supported or **Save .md**.
+
+Copy the reply and choose **AI handoff → Bring back**. Paste or open a text
+file, edit the reply and choose **Save as new note**. No account connection or
+AI runtime is required in Ember Node. External conversations happen in the
+app you choose. See the [phone test checklist](docs/PASS_08_AI_HANDOFF.md).
+
 ## Field Atlas
 
 Open **Field Atlas → Add image** and select a scene, hand-drawn map, photograph
