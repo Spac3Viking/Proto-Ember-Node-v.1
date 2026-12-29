@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#0e1626">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
   <title>Portable notebook · Ember Node</title>
   <link rel="icon" href="../ember-node-icon.png">
   <link rel="stylesheet" href="../style.css">
@@ -11,11 +14,12 @@
   <script defer src="core.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="notebook.js"></script>
+  <!-- offline-entry -->
 </head>
 <body>
   <header class="bar">
     <h1><img class="node-glyph" src="../ember-node-icon.png" alt=""> Ember <span>Node</span></h1>
-    <small>Portable notebook</small>
+    <small id="offline" role="status">Portable notebook</small>
   </header>
   <main>
     <section aria-label="Notebook">
