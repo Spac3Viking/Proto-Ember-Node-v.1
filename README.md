@@ -6,6 +6,15 @@ Ember Node's purpose is to help a person become more capable through
 participation in reality — not more dependent on AI. AI is a companion and
 instrument inside the Node, never its authority.
 
+## Portable notebook preview
+
+With the desktop server already running, open [the notebook](http://localhost:3477/portable/)
+at the same address under `/portable/`. This separate preview also runs on a static
+server. **Save in browser** keeps one editable note in this browser profile.
+**Download .md** saves a plain-text copy. Use **Open file** to resume on another
+device. Save explicitly before leaving. The desktop conversations remain separate.
+See [Pass 04](docs/PASS_04_PORTABLE_CORE.md) for offline use, limits and test steps.
+
 ## Using the current app
 
 The browser opens **Conversations**. Write or paste a passage with its source.
