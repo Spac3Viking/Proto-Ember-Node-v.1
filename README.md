@@ -79,6 +79,9 @@ npm start
 
 Open `http://localhost:3477`.
 
+See the [field-test checklist](docs/field-test-checklist.md) to verify offline
+writing, restart and export, or to prepare for a laptop change.
+
 ## Requirements
 
 - Node.js 20.16+ (or 22.3+) — matches the `pdf-parse`/`pdfjs-dist` dependency's

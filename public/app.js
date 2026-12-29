@@ -5,8 +5,8 @@ const activeRequests = new Map();
 const conversationUi = new Map();
 let creatingConversation = null;
 let loadVersion = 0;
+let listVersion = 0;
 const draftPrefix = 'ember-node-draft:';
-const composerDraftKey = draftPrefix + 'composer';
 
 const byId = id => document.getElementById(id);
 const status = text => { byId('save-status').textContent = text; };
@@ -122,27 +122,33 @@ function applyConversation(conversation, messagePosition) {
     }
 }
 
-async function loadConversation(id) {
+async function loadConversation(id, { automatic = false } = {}) {
     persistVisibleDraft();
     const version = ++loadVersion;
     const data = await request('/api/conversations/' + encodeURIComponent(id));
-    if (version !== loadVersion) return;
+    if (version !== loadVersion || (automatic && byId('draft').value)) return;
     applyConversation(data.conversation);
-    refreshList().catch(() => {});
+    for (const button of byId('conversation-list').children) {
+        button.className = button.value === id ? 'selected' : '';
+    }
 }
 
 async function refreshList() {
+    const version = ++listVersion;
     const { conversations } = await request('/api/conversations');
+    if (version !== listVersion) return;
     const list = byId('conversation-list');
     list.replaceChildren();
     conversations.forEach(conversation => {
         const button = document.createElement('button');
+        button.value = conversation.id;
         button.textContent = conversation.title + (conversation.recovery && conversation.recovery.recovered ? ' (recovered)' : '');
         button.className = conversation.id === (activeConversation && activeConversation.id) ? 'selected' : '';
         button.onclick = () => loadConversation(conversation.id).catch(error => status(error.message));
         list.append(button);
     });
     byId('conversation-status').textContent = conversations.length + ' saved chat' + (conversations.length === 1 ? '' : 's');
+    return conversations[0];
 }
 
 async function createChat() {
@@ -516,8 +522,10 @@ document.addEventListener('keydown', event => {
 });
 
 byId('draft').value = getDraft(null);
-refreshList().then(async () => {
-    const { conversations } = await request('/api/conversations');
-    if (conversations[0] && !getDraft(null)) await loadConversation(conversations[0].id);
+refreshList().then(latest => {
+    // Reopen only while the user has neither navigated nor started writing.
+    if (latest && loadVersion === 0 && !byId('draft').value) {
+        return loadConversation(latest.id, { automatic: true });
+    }
 }).catch(error => status(error.message));
 loadRuntime();

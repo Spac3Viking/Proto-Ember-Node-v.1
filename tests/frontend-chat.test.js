@@ -73,6 +73,64 @@ function response(body, ok = true) {
     return Promise.resolve({ ok, json: () => Promise.resolve(body) });
 }
 
+test('startup reopens the latest chat with a single list read', async () => {
+    const latest = { id: 'latest', title: 'Bench notes', messages: [] };
+    const fetch = jest.fn(url => {
+        if (url === '/api/conversations') return response({ conversations: [latest] });
+        if (url === '/api/conversations/latest') return response({ conversation: latest });
+        return response({});
+    });
+    const { elements } = boot(fetch);
+    await flush();
+    expect(elements['chat-title'].value).toBe('Bench notes');
+    expect(elements['conversation-list'].children[0].className).toBe('selected');
+    expect(fetch.mock.calls.filter(([url]) => url === '/api/conversations')).toHaveLength(1);
+});
+
+test('a slow startup chat cannot replace a new draft or take its next note', async () => {
+    const pending = deferred();
+    const old = { id: 'old', title: 'Earlier chat', messages: [] };
+    const fresh = { id: 'fresh', title: 'New chat', messages: [] };
+    const writes = [];
+    const { elements, storage } = boot((url, options = {}) => {
+        if (options.method === 'POST') writes.push(url);
+        if (url === '/api/conversations/old') return pending.promise;
+        if (url === '/api/conversations' && options.method === 'POST') return response({ conversation: fresh });
+        if (url === '/api/conversations/fresh/messages') return response({ conversation: fresh });
+        if (url === '/api/conversations') return response({ conversations: [old] });
+        return response({});
+    });
+    await flush();
+    elements.draft.value = 'Check the hinge.';
+    elements.draft.oninput();
+    pending.resolve(await response({ conversation: old }));
+    await flush();
+    expect(elements.draft.value).toBe('Check the hinge.');
+    expect(storage.get('ember-node-draft:composer')).toBe('Check the hinge.');
+    await elements['save-note'].onclick({ preventDefault() {} });
+    expect(writes).toEqual(['/api/conversations', '/api/conversations/fresh/messages']);
+});
+
+test('a late initial list cannot override New chat', async () => {
+    const pending = deferred();
+    const old = { id: 'old', title: 'Earlier chat', messages: [] };
+    const fresh = { id: 'fresh', title: 'Fresh chat', messages: [] };
+    let reads = 0;
+    const { elements } = boot((url, options = {}) => {
+        if (options.method === 'POST') return response({ conversation: fresh });
+        if (url === '/api/conversations') return ++reads === 1 ? pending.promise : response({ conversations: [fresh, old] });
+        if (url === '/api/conversations/old') return response({ conversation: old });
+        return response({});
+    });
+    await elements['new-chat'].onclick();
+    await flush();
+    pending.resolve(await response({ conversations: [old] }));
+    await flush();
+    expect(elements['chat-title'].value).toBe('Fresh chat');
+    expect(elements['conversation-list'].children[0].textContent).toBe('Fresh chat');
+    expect(reads).toBe(2);
+});
+
 test('first-chat creation sends captured text once and retains newer writing', async () => {
     const create = deferred();
     const calls = [];
