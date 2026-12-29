@@ -23,9 +23,21 @@ This version runs the portable notebook. Desktop conversations, AI and personal
 files are never uploaded to Pages by the app. See [Pass 05](docs/PASS_05_PWA.md)
 for packaging, updates and field checks.
 
-## Move the notebook to another device
+## Field Atlas
 
-1. Save any pending edits with **Save in browser**. Choose **Back up all notes**,
+Open **Field Atlas → Add image** and select a scene, hand-drawn map, photograph
+or fictional world. Tap any point to give it a name, category and field note.
+Use **+**, **−** and **Fit** to zoom, then drag to pan. Tap a numbered marker
+or choose it from the pin list to edit it. **Image details** lets you rename
+an image, add a source credit or remove it.
+
+The Atlas works offline. Images and annotations stay in the browser until you
+download a backup. See [Field Atlas](docs/PASS_07_FIELD_ATLAS.md) for image
+limits and how pinned notes work.
+
+## Move the notebook and Atlas to another device
+
+1. Save pending edits with **Save in browser** or **Save pin**. Choose **Back up all**,
    check the count, then **Download backup**. Keep the resulting
    `Ember-Node-…Z.json` file private. It is unencrypted.
 2. Transfer that one file using your preferred storage. On the new device, open
@@ -35,9 +47,9 @@ for packaging, updates and field checks.
    device. Restore keeps existing notes, skips matching revisions and adds
    different versions as separate notes. It works offline.
 
-This covers every saved note in the current portable notebook, up to 64 MiB
-per backup. Desktop data and notes in other browser profiles remain separate.
-**Download .md** still exports the current note. See [Pass 06](docs/PASS_06_BACKUP.md).
+This covers all portable notes, Atlas images, credits, pins and field notes,
+up to 64 MiB per backup. Desktop data and other browser profiles remain separate.
+**Download .md** exports only the current notebook entry.
 
 ## Local notebook preview
 
