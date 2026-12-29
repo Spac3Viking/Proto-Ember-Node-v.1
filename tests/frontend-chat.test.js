@@ -11,7 +11,7 @@ const deferred = () => {
     return { promise, resolve };
 };
 
-function boot(fetch) {
+function boot(fetch, compact = false) {
     class Element {
         constructor() {
             this.value = '';
@@ -62,7 +62,10 @@ function boot(fetch) {
         },
         fetch,
         crypto: { randomUUID: () => 'request-' + Math.random() },
-        window: { confirm: () => true, location: {} },
+        window: {
+            confirm: () => true, location: {},
+            matchMedia: () => ({ matches: compact, addEventListener() {} }),
+        },
         console,
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8'), context);
@@ -72,6 +75,27 @@ function boot(fetch) {
 function response(body, ok = true) {
     return Promise.resolve({ ok, json: () => Promise.resolve(body) });
 }
+
+test('compact screens leave the editor clear on startup and after choosing a chat', async () => {
+    const chat = { id: 'one', title: 'Trail', messages: [] };
+    const fetch = jest.fn(url => {
+        if (url === '/api/conversations') return response({ conversations: [chat] });
+        if (url === '/api/conversations/one') return response({ conversation: chat });
+        return response({}, false);
+    });
+    const { elements, documentEvents } = boot(fetch, true);
+    await flush();
+    const toggle = elements['toggle-sidebar'];
+    expect(elements.sidebar.hidden).toBe(true);
+    toggle.onclick();
+    expect(elements.sidebar.hidden).toBe(false);
+    await elements['conversation-list'].children[0].onclick();
+    expect(elements.sidebar.hidden).toBe(true);
+    expect(toggle.attributes['aria-expanded']).toBe('false');
+    toggle.onclick();
+    documentEvents.keydown({ key: 'Escape' });
+    expect(elements.sidebar.hidden).toBe(true);
+});
 
 test('startup reopens the latest chat with a single list read', async () => {
     const latest = { id: 'latest', title: 'Bench notes', messages: [] };

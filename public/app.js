@@ -128,6 +128,7 @@ async function loadConversation(id, { automatic = false } = {}) {
     const data = await request('/api/conversations/' + encodeURIComponent(id));
     if (version !== loadVersion || (automatic && byId('draft').value)) return;
     applyConversation(data.conversation);
+    if (!automatic) closeCompactSidebar();
     for (const button of byId('conversation-list').children) {
         button.className = button.value === id ? 'selected' : '';
     }
@@ -316,7 +317,10 @@ async function loadRuntime() {
     }
 }
 
-byId('new-chat').onclick = () => createChat().catch(error => status(error.message));
+byId('new-chat').onclick = () => {
+    closeCompactSidebar();
+    return createChat().catch(error => status(error.message));
+};
 byId('composer').onsubmit = sendMessage;
 byId('save-note').onclick = event => sendMessage(event, true).catch(error => status(error.message));
 byId('retry').onclick = () => {
@@ -411,6 +415,14 @@ byId('toggle-sidebar').onclick = () => {
         closePanel('instructions', 'instructions-button');
     }
 };
+const compactScreen = window.matchMedia?.('(max-width: 860px)');
+function closeCompactSidebar() {
+    if (!compactScreen?.matches) return;
+    byId('sidebar').hidden = true;
+    byId('toggle-sidebar').setAttribute('aria-expanded', 'false');
+}
+closeCompactSidebar();
+compactScreen?.addEventListener('change', closeCompactSidebar);
 const panelOpeners = new Map();
 function closePanel(id, buttonId, restoreFocus = false) {
     const panel = byId(id);
@@ -426,6 +438,7 @@ function closePanel(id, buttonId, restoreFocus = false) {
     }
 }
 function openPanel(id, buttonId) {
+    closeCompactSidebar();
     const panel = byId(id);
     panelOpeners.set(id, byId(buttonId));
     panel.hidden = false;
@@ -519,6 +532,7 @@ document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (!byId('instructions').hidden) closePanel('instructions', 'instructions-button', true);
     else if (!byId('settings').hidden) closePanel('settings', 'settings-button', true);
+    else closeCompactSidebar();
 });
 
 byId('draft').value = getDraft(null);
