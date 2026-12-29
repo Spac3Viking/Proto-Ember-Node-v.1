@@ -12,7 +12,7 @@ function buildPortable(destination) {
     for (const name of ['style.css', 'ember-node-icon.png']) {
         files.set(name, fs.readFileSync(path.join(root, name)));
     }
-    for (const name of ['core.js', 'storage.js', 'notebook.js', 'notebook.css', 'offline.js',
+    for (const name of ['core.js', 'backup.js', 'storage.js', 'notebook.js', 'notebook.css', 'offline.js',
         'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) {
         files.set(name, fs.readFileSync(path.join(portable, name)));
     }

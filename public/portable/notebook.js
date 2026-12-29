@@ -51,7 +51,7 @@ async function run(task) {
         busy = false;
         title.readOnly = body.readOnly = false;
         buttons.forEach(control => { control.disabled = false; });
-        field('save').disabled = library.disabled = !store;
+        field('save').disabled = library.disabled = field('backup').disabled = field('restore').disabled = !store;
     }
 }
 
@@ -111,6 +111,55 @@ field('download').onclick = () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     statusLine.textContent = 'Download requested. Check your downloads.' + (changed() ? ' Browser edits still unsaved.' : '');
+};
+
+const backupDialog = field('backup-dialog');
+const downloadBackup = field('save-backup');
+field('backup').onclick = () => run(async () => {
+    if (changed()) throw new Error('Save your edits in this browser before backing up.');
+    const notes = await store.snapshot();
+    if (!notes.length) throw new Error('Save a note before making a backup.');
+    const bytes = await notebookBackup.encode(notes);
+    const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
+    downloadBackup.download = 'Ember-Node-' + stamp + 'Z.json';
+    downloadBackup.href = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));
+    field('summary').textContent = 'Saved notes in this browser: ' + notes.length +
+        ' · ' + Math.ceil(bytes.length / 1024) + ' KiB';
+    backupDialog.showModal();
+});
+field('close-backup').onclick = () => backupDialog.close();
+downloadBackup.onclick = () => {
+    statusLine.textContent = 'Backup requested. Check your downloads for ' + downloadBackup.download;
+    backupDialog.close();
+};
+backupDialog.onclose = () => {
+    const url = downloadBackup.href;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+
+field('restore').onclick = () => {
+    if (changed()) {
+        statusLine.textContent = 'Save your edits in this browser before restoring.';
+        return;
+    }
+    field('backup-file').click();
+};
+field('backup-file').onchange = event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || changed()) return;
+    run(async () => {
+        notebookBackup.checkSize(file.size);
+        const data = await notebookBackup.decode(await file.arrayBuffer());
+        const date = new Date(data.created).toLocaleString();
+        if (!window.confirm('Restore backup from ' + date + '?\nNotes in file: ' + data.notes.length +
+            '\nExisting notes will stay. Matching notes will be skipped.')) return;
+        const count = await store.restore(data.notes);
+        const latest = await refresh();
+        const message = 'Notes added: ' + count + ' · Already present: ' + (data.notes.length - count);
+        if (!active.id && latest) show(await store.load(latest.id), message);
+        else statusLine.textContent = message;
+    });
 };
 
 run(async () => {

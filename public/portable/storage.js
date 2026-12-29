@@ -27,6 +27,25 @@ function notebookStore(db) {
         });
     }
     return {
+        snapshot: () => read((store, done) => {
+            const request = store.getAll();
+            request.onsuccess = () => done(request.result);
+        }),
+        restore: notes => new Promise((resolve, reject) => {
+            // Recheck the destination under the write lock. Even if the last
+            // add fails, IndexedDB rolls back every addition in this batch.
+            const tx = db.transaction('notes', 'readwrite');
+            const store = tx.objectStore('notes');
+            const request = store.getAll();
+            let count;
+            request.onsuccess = () => {
+                const additions = notebookBackup.additions(request.result, notes);
+                count = additions.length;
+                for (const note of additions) store.add(note);
+            };
+            tx.oncomplete = () => resolve(count);
+            tx.onabort = () => reject(new Error('Restore failed. No notes changed. Check available storage.'));
+        }),
         list: () => read((store, done) => {
             // Only read keys so long documents stay out of memory until opened.
             const cursor = store.index('recent').openKeyCursor(null, 'prev');

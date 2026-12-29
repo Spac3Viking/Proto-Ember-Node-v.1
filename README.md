@@ -23,6 +23,22 @@ This version runs the portable notebook. Desktop conversations, AI and personal
 files are never uploaded to Pages by the app. See [Pass 05](docs/PASS_05_PWA.md)
 for packaging, updates and field checks.
 
+## Move the notebook to another device
+
+1. Save any pending edits with **Save in browser**. Choose **Back up all notes**,
+   check the count, then **Download backup**. Keep the resulting
+   `Ember-Node-…Z.json` file private. It is unencrypted.
+2. Transfer that one file using your preferred storage. On the new device, open
+   the installed notebook and choose **Restore backup**. Select the JSON file,
+   review the date and count, then confirm.
+3. Check the saved notes list and open a few entries before retiring the original
+   device. Restore keeps existing notes, skips matching revisions and adds
+   different versions as separate notes. It works offline.
+
+This covers every saved note in the current portable notebook, up to 64 MiB
+per backup. Desktop data and notes in other browser profiles remain separate.
+**Download .md** still exports the current note. See [Pass 06](docs/PASS_06_BACKUP.md).
+
 ## Local notebook preview
 
 With the desktop server already running, open [the notebook](http://localhost:3477/portable/)
