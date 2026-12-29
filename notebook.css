@@ -2,7 +2,7 @@ main { width: min(100%, 60rem); margin: auto; height: 100%; }
 section {
     min-width: 0;
     display: grid;
-    grid-template-rows: auto auto minmax(8rem, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(17rem, 1fr) auto auto;
     grid-template-columns: minmax(0, 1fr);
     gap: .85rem;
     background: var(--ground);
@@ -11,6 +11,34 @@ section {
     padding: clamp(.85rem, 3vw, 2rem);
     overflow: auto;
 }
+#notebook, #atlas { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+#notebook { grid-template-rows: auto auto minmax(5rem, 1fr) auto; }
+#atlas { grid-template-rows: auto minmax(0, 1fr) auto; }
+nav button[aria-pressed="true"], #save-pin { color: var(--amber); border-color: var(--amber); }
+#viewport {
+    overflow: auto; display: grid; grid-template-columns: 100%; grid-template-rows: 100%;
+    background-color: #07100d; background-image: radial-gradient(#204333 1px, transparent 1px);
+    background-size: 20px 20px; border: 1px solid var(--line); border-radius: .45rem;
+    scrollbar-width: thin;
+}
+#atlas-empty { margin: auto; text-align: center; padding: 1rem; background: var(--ground); }
+#atlas-empty h2 { color: var(--green); font-size: 1.25rem; }
+#atlas-empty small { display: block; margin-top: .5rem; }
+#sheet { grid-area: 1 / 1; margin: auto; position: relative; cursor: crosshair; user-select: none; }
+#atlas-credit { position: sticky; bottom: 0; left: 0; grid-area: 1 / 1; align-self: end; justify-self: start; background: #080f0ddd; padding: .1rem .35rem; overflow-wrap: anywhere; pointer-events: none; }
+#scene { width: 100%; height: 100%; display: block; }
+#markers button {
+    position: absolute; transform: translate(-50%, -50%); width: 2rem; height: 2rem;
+    min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #141608;
+    background: var(--amber); color: #101510; font-weight: bold; box-shadow: 0 0 0 2px #fff, 0 2px 6px #000;
+}
+#markers button:hover { color: #101510; background: var(--green); }
+#atlas-tools select { flex: 1 1 5rem; }
+#atlas-tools button { flex: 0 0 auto; min-width: 2.4rem; }
+dialog label { display: grid; margin: .6rem 0; color: var(--green); font-size: .88rem; }
+dialog select, dialog input, dialog textarea { width: 100%; font-size: 1rem; }
+dialog { max-height: 94dvh; width: 26rem; }
+dialog [role="alert"] { color: var(--amber); }
 .actions { display: flex; flex-wrap: wrap; gap: .55rem; }
 select { flex: 1 1 12rem; }
 #title { color: var(--green); font-size: 1.15rem; font-weight: bold; border-color: transparent; }
