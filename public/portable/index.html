@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0e1626">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
@@ -15,6 +15,7 @@
   <script defer src="backup.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="notebook.js"></script>
+  <script defer src="atlas.js"></script>
   <!-- offline-entry -->
 </head>
 <body>
@@ -23,7 +24,12 @@
     <small id="offline" role="status">Portable notebook</small>
   </header>
   <main>
-    <section aria-label="Notebook">
+    <section aria-label="Ember Node">
+      <nav class="actions" aria-label="Workspace">
+        <button id="notes-tab" aria-pressed="true">Notebook</button>
+        <button id="atlas-tab" aria-pressed="false">Field Atlas</button>
+      </nav>
+      <div id="notebook">
       <div class="actions">
         <select id="library" aria-label="Saved notes in this browser"></select>
         <button id="new">New note</button>
@@ -36,19 +42,75 @@
         <button id="save">Save in browser</button>
         <button id="download">Download .md</button>
       </div>
+      </div>
+      <div id="atlas" hidden>
+        <div class="actions">
+          <select id="maps" aria-label="Saved images"></select>
+          <button id="import-map">Add image</button>
+          <input type="file" id="image-file" accept="image/jpeg,image/png,image/webp" hidden>
+          <button id="map-details" hidden>Image details</button>
+        </div>
+        <div id="viewport">
+          <div id="atlas-empty">
+            <h2>Field Atlas</h2>
+            <p>Bring a map, a sketch or a scene.</p>
+            <small>Choose Add image, then tap any detail to pin a field note.</small>
+            <small>JPEG · PNG · WebP · up to 16 MiB</small>
+          </div>
+          <div id="sheet" hidden>
+            <img id="scene" draggable="false" alt="">
+            <div id="markers"></div>
+          </div>
+          <small id="atlas-credit" hidden></small>
+        </div>
+        <div id="atlas-tools" class="actions" hidden>
+          <select id="pin-list" aria-label="Open a pin"></select>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="fit">Fit</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+        </div>
+      </div>
       <p role="status" id="status">Opening notebook…</p>
       <div class="actions backup-actions">
-        <button id="backup">Back up all notes</button>
+        <button id="backup">Back up all</button>
         <button id="restore">Restore backup</button>
         <input type="file" id="backup-file" accept=".json,application/json" hidden>
         <small>Browser data can be cleared. Keep a copy somewhere safe.</small>
       </div>
     </section>
   </main>
+  <dialog id="map-dialog" aria-labelledby="map-heading">
+    <h2 id="map-heading">Image details</h2>
+    <label>Image name<input id="map-name" maxlength="160"></label>
+    <label>Credit or source<input id="map-credit" maxlength="300" placeholder="Artist, map source or licence"></label>
+    <p id="map-error" role="alert"></p>
+    <div class="actions">
+      <button id="save-map">Save</button>
+      <button id="cancel-map">Cancel</button>
+      <button id="delete-map">Remove image</button>
+    </div>
+  </dialog>
+  <dialog id="pin-dialog" aria-labelledby="pin-heading">
+    <h2 id="pin-heading">Field pin</h2>
+    <label>Name<input id="pin-name" maxlength="100" placeholder="Point of interest"></label>
+    <label>Category<input id="category" maxlength="60" list="categories" placeholder="Choose or write your own"></label>
+    <datalist id="categories">
+      <option>Land</option><option>Plants</option><option>Water</option><option>Camp</option>
+      <option>Route</option><option>Community</option><option>Landmark</option>
+    </datalist>
+    <label>Field note<textarea id="field-note" rows="4"></textarea></label>
+    <select id="copy-note" aria-label="Copy a saved note"></select>
+    <p id="pin-error" role="alert"></p>
+    <div class="actions">
+      <button id="save-pin">Save pin</button>
+      <button id="cancel-pin">Cancel</button>
+      <button id="delete-pin">Remove</button>
+    </div>
+  </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-heading">
-    <h2 id="backup-heading">Notebook backup</h2>
+    <h2 id="backup-heading">Notebook &amp; Atlas backup</h2>
     <p id="summary"></p>
-    <p>This file is unencrypted. Anyone with the file can read your notes.</p>
+    <p>This file is unencrypted. Anyone with it can view your notes, images and pins.</p>
     <div class="actions">
       <a id="save-backup">Download backup</a>
       <button id="close-backup">Cancel</button>

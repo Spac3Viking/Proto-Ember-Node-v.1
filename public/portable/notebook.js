@@ -46,12 +46,14 @@ async function run(task) {
     try {
         await task();
     } catch (error) {
-        statusLine.textContent = error.message || 'Could not complete that action.';
+        const target = document.querySelector('dialog[open] [role="alert"]') || statusLine;
+        target.textContent = error.message || 'Could not complete that action.';
     } finally {
         busy = false;
         title.readOnly = body.readOnly = false;
         buttons.forEach(control => { control.disabled = false; });
-        field('save').disabled = library.disabled = field('backup').disabled = field('restore').disabled = !store;
+        field('atlas-tab').disabled = field('save').disabled = library.disabled =
+            field('backup').disabled = field('restore').disabled = !store;
     }
 }
 
@@ -115,15 +117,19 @@ field('download').onclick = () => {
 
 const backupDialog = field('backup-dialog');
 const downloadBackup = field('save-backup');
+function totals(notes, maps) {
+    const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's');
+    return count(notes.length, 'note') + ' · ' + count(maps.length, 'image') + ' · ' +
+        count(maps.reduce((sum, map) => sum + map.pins.length, 0), 'pin');
+}
 field('backup').onclick = () => run(async () => {
     if (changed()) throw new Error('Save your edits in this browser before backing up.');
-    const notes = await store.snapshot();
-    if (!notes.length) throw new Error('Save a note before making a backup.');
-    const bytes = await notebookBackup.encode(notes);
+    const { notes, maps } = await store.snapshot();
+    const bytes = await notebookBackup.encode(notes, maps);
     const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
     downloadBackup.download = 'Ember-Node-' + stamp + 'Z.json';
     downloadBackup.href = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));
-    field('summary').textContent = 'Saved notes in this browser: ' + notes.length +
+    field('summary').textContent = totals(notes, maps) +
         ' · ' + Math.ceil(bytes.length / 1024) + ' KiB';
     backupDialog.showModal();
 });
@@ -152,11 +158,14 @@ field('backup-file').onchange = event => {
         notebookBackup.checkSize(file.size);
         const data = await notebookBackup.decode(await file.arrayBuffer());
         const date = new Date(data.created).toLocaleString();
-        if (!window.confirm('Restore backup from ' + date + '?\nNotes in file: ' + data.notes.length +
-            '\nExisting notes will stay. Matching notes will be skipped.')) return;
-        const count = await store.restore(data.notes);
+        for (const map of data.maps) await checkImage(map.image);
+        if (!window.confirm('Restore backup from ' + date + '?\n' + totals(data.notes, data.maps) +
+            '\nExisting records will stay. Matching records will be skipped.')) return;
+        const count = await store.restore(data);
         const latest = await refresh();
-        const message = 'Notes added: ' + count + ' · Already present: ' + (data.notes.length - count);
+        if (!field('atlas').hidden) await openAtlas();
+        const message = 'Notes added: ' + count.notes + ' · Images added: ' + count.maps +
+            ' · Already present: ' + (data.notes.length + data.maps.length - count.notes - count.maps);
         if (!active.id && latest) show(await store.load(latest.id), message);
         else statusLine.textContent = message;
     });
