@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Portable notebook · Ember Node</title>
+  <link rel="icon" href="../ember-node-icon.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="notebook.css">
+  <script defer src="core.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="notebook.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1><img class="node-glyph" src="../ember-node-icon.png" alt=""> Ember <span>Node</span></h1>
+    <small>Portable notebook</small>
+  </header>
+  <main>
+    <section aria-label="Notebook">
+      <div class="actions">
+        <select id="library" aria-label="Saved notes in this browser"></select>
+        <button id="new">New note</button>
+        <button id="open">Open file</button>
+        <input type="file" id="file" accept=".md,.txt" hidden>
+      </div>
+      <input id="title" aria-label="Note title" placeholder="Untitled" autocomplete="off">
+      <textarea id="text" aria-label="Note" placeholder="What do you notice?" spellcheck="false" autocomplete="off"></textarea>
+      <div class="actions">
+        <button id="save">Save in browser</button>
+        <button id="download">Download .md</button>
+      </div>
+      <p role="status" id="status">Opening notebook…</p>
+      <small>Browser data can be cleared. Download a plain-text copy for safekeeping.
+        Open a .md or .txt file here to resume. Files stay on this device.</small>
+    </section>
+  </main>
+</body>
+</html>
