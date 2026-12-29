@@ -1,0 +1,26 @@
+main { width: min(100%, 60rem); margin: auto; height: 100%; }
+section {
+    min-width: 0;
+    display: grid;
+    grid-template-rows: auto auto minmax(8rem, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .85rem;
+    background: var(--ground);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    padding: clamp(.85rem, 3vw, 2rem);
+    overflow: auto;
+}
+.actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+select { flex: 1 1 12rem; }
+#title { color: var(--green); font-size: 1.15rem; font-weight: bold; border-color: transparent; }
+textarea { max-height: none; resize: none; line-height: 1.65; padding: 1rem; }
+#save { background: #123921; border-color: #398557; color: #edfff2; }
+#save:hover:enabled { border-color: var(--green); }
+#status { color: var(--amber); font-size: .85rem; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    select { flex-basis: 100%; }
+    button { flex: 1; padding: .4rem; font-size: .8rem; }
+    .bar small { font-size: .7rem; }
+    section { gap: .55rem; }
+}
