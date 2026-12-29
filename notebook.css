@@ -60,4 +60,22 @@ dialog p { margin: 1rem 0; font-size: .9rem; }
     .backup-actions small { grid-column: 1 / -1; }
     .bar small { font-size: .7rem; }
     section { gap: .55rem; }
+    nav.actions { gap: .25rem; }
+    nav.actions button { padding-inline: .15rem; font-size: .76rem; }
 }
+#exchange { width: 34rem; }
+#exchange-heading { flex: 1; }
+#close-exchange { flex: none; padding-inline: .85rem; }
+#exchange label { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+#exchange small { display: block; margin: .65rem 0; }
+#exchange textarea { max-height: 40dvh; padding: .6rem; line-height: 1.4; }
+#directions { margin: .85rem 0; }
+#directions button, #review-panel .actions button { flex: 1; }
+#directions [aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+#sources { list-style: none; margin: .5rem 0; padding: 0; }
+#sources li { display: flex; align-items: center; justify-content: space-between; gap: .4rem; overflow-wrap: anywhere; font-size: .85rem; }
+#sources button { flex: none; border: none; }
+#review, #save-reply, #copy-package { background: #123921; color: var(--ink); border-color: #398557; }
+#review, #save-reply, #revise { width: 100%; margin-top: .55rem; }
+#exchange-status { color: var(--amber); margin: .65rem 0 0; overflow-wrap: anywhere; }
+#exchange-status:empty { margin: 0; }

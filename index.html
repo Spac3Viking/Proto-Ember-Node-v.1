@@ -16,6 +16,7 @@
   <script defer src="storage.js"></script>
   <script defer src="notebook.js"></script>
   <script defer src="atlas.js"></script>
+  <script defer src="handoff.js"></script>
   <script defer src="offline.js"></script>
 </head>
 <body>
@@ -28,6 +29,7 @@
       <nav class="actions" aria-label="Workspace">
         <button id="notes-tab" aria-pressed="true">Notebook</button>
         <button id="atlas-tab" aria-pressed="false">Field Atlas</button>
+        <button id="handoff" aria-haspopup="dialog">AI handoff</button>
       </nav>
       <div id="notebook">
       <div class="actions">
@@ -79,6 +81,54 @@
       </div>
     </section>
   </main>
+  <dialog id="exchange" aria-labelledby="exchange-heading">
+    <div class="actions">
+      <h2 id="exchange-heading">AI handoff</h2>
+      <button id="close-exchange">Close</button>
+    </div>
+    <div class="actions" id="directions">
+      <button id="outgoing" aria-pressed="true">Prepare</button>
+      <button id="incoming" aria-pressed="false">Bring back</button>
+    </div>
+    <div id="prepare">
+      <label>Your question or task
+        <textarea id="question" rows="3" autocomplete="off" spellcheck="false" placeholder="What would you like ChatGPT to help with?"></textarea>
+      </label>
+      <label>Add a saved note
+        <select id="pick-note"></select>
+      </label>
+      <details id="pick-atlas">
+        <summary>Add a field pin</summary>
+        <label>Image<select id="pick-map"></select></label>
+        <label>Pin<select id="pick-pin"></select></label>
+        <small>Includes the pin name, category and text. Images and coordinates stay here.</small>
+      </details>
+      <ul id="sources" aria-label="Selected material"></ul>
+      <small>Only saved copies are available. Check the preview for private details before sharing.</small>
+      <button id="review">Preview handoff</button>
+    </div>
+    <div id="review-panel" hidden>
+      <label>Edit the exact text to share
+        <textarea id="package-text" rows="10" autocomplete="off" spellcheck="false"></textarea>
+      </label>
+      <small>Copy and paste into ChatGPT, or share with an app you choose. Review private details first. Closing clears this preview.</small>
+      <div class="actions">
+        <button id="copy-package">Copy</button>
+        <button id="share-package" hidden>Share</button>
+        <button id="download-package">Save .md</button>
+      </div>
+      <button id="revise">Change selection</button>
+    </div>
+    <div id="receive" hidden>
+      <small>Paste the reply or open a Markdown or text file. Review it before saving a separate note.</small>
+      <button id="open-reply">Open reply file</button>
+      <input id="reply-file" type="file" accept=".md,.txt" hidden>
+      <label>Note title<input id="reply-title" autocomplete="off" placeholder="AI return"></label>
+      <label>Reply<textarea id="reply" rows="8" autocomplete="off" spellcheck="false" placeholder="Paste the text you want to keep…"></textarea></label>
+      <button id="save-reply">Save as new note</button>
+    </div>
+    <p id="exchange-status" role="status"></p>
+  </dialog>
   <dialog id="map-dialog" aria-labelledby="map-heading">
     <h2 id="map-heading">Image details</h2>
     <label>Image name<input id="map-name" maxlength="160"></label>
