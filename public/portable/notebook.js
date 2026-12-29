@@ -46,13 +46,13 @@ async function run(task) {
     try {
         await task();
     } catch (error) {
-        const target = document.querySelector('dialog[open] [role="alert"]') || statusLine;
+        const target = document.querySelector('dialog[open] [role="alert"], dialog[open] [role="status"]') || statusLine;
         target.textContent = error.message || 'Could not complete that action.';
     } finally {
         busy = false;
         title.readOnly = body.readOnly = false;
         buttons.forEach(control => { control.disabled = false; });
-        field('atlas-tab').disabled = field('save').disabled = library.disabled =
+        field('handoff').disabled = field('atlas-tab').disabled = field('save').disabled = library.disabled =
             field('backup').disabled = field('restore').disabled = !store;
     }
 }
