@@ -18,9 +18,18 @@ textarea { max-height: none; resize: none; line-height: 1.65; padding: 1rem; }
 #save { background: #123921; border-color: #398557; color: #edfff2; }
 #save:hover:enabled { border-color: var(--green); }
 #status { color: var(--amber); font-size: .85rem; overflow-wrap: anywhere; }
+.backup-actions { border-top: 1px solid var(--line); padding-top: .7rem; align-items: center; }
+.backup-actions small { flex-basis: 100%; }
+dialog { max-width: min(26rem, 94vw); border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); color: var(--ink); }
+dialog::backdrop { background: #000a; }
+dialog h2 { color: var(--green); font-size: 1.1rem; }
+dialog p { margin: 1rem 0; font-size: .9rem; }
+#save-backup { background: #123921; color: var(--green); padding: .6rem; border: 1px solid var(--green); border-radius: .4rem; font-size: .9rem; }
 @media (max-width: 480px) {
     select { flex-basis: 100%; }
     button { flex: 1; padding: .4rem; font-size: .8rem; }
+    .backup-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .backup-actions small { grid-column: 1 / -1; }
     .bar small { font-size: .7rem; }
     section { gap: .55rem; }
 }

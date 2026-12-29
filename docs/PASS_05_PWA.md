@@ -37,6 +37,7 @@ notebook scope. No notes or user-selected files enter the service worker cache.
 
 **Ready offline** indicates an active worker. Devices can later evict site data.
 Downloaded Markdown is unencrypted and contains the current note only.
+For a complete portable notebook copy, use [Pass 06 backups](PASS_06_BACKUP.md).
 GitHub Pages projects under the same host share an origin. Service worker
 scope does not isolate browser storage from other code on that origin.
 Use test content and keep independent copies of important writing.
