@@ -6,7 +6,24 @@ Ember Node's purpose is to help a person become more capable through
 participation in reality — not more dependent on AI. AI is a companion and
 instrument inside the Node, never its authority.
 
-## Portable notebook preview
+## Install the portable notebook
+
+Open [Ember Node on GitHub Pages](https://spac3viking.github.io/Proto-Ember-Node-v.1/)
+in your phone's browser while online. Wait for **Ready offline**.
+
+- **iPhone** — In Safari, choose Share → Add to Home Screen. Enable Open as Web App if offered.
+- **Android** — In Chrome, open the menu and choose Add to Home screen → Install.
+
+Launch from the new icon while online once and wait for **Ready offline** there.
+Then close it, enable airplane mode and reopen it. Save a test note, relaunch and
+verify the text. Download a copy before clearing browser data or changing devices.
+Install before writing important notes because installed apps can have separate storage.
+
+This version runs the portable notebook. Desktop conversations, AI and personal
+files are never uploaded to Pages by the app. See [Pass 05](docs/PASS_05_PWA.md)
+for packaging, updates and field checks.
+
+## Local notebook preview
 
 With the desktop server already running, open [the notebook](http://localhost:3477/portable/)
 at the same address under `/portable/`. This separate preview also runs on a static
