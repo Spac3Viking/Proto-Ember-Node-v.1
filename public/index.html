@@ -4,21 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ember Node</title>
+  <link rel="icon" href="/ember-node-icon.png">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="bar">
-    <button id="toggle-sidebar" aria-controls="sidebar" aria-expanded="true">Conversations</button>
-    <h1><img class="node-glyph" src="/ember-node-icon.png" alt=""> Ember Node</h1>
+    <h1><img class="node-glyph" src="/ember-node-icon.png" alt=""> Ember <span>Node</span></h1>
     <div class="header-actions">
-      <button id="new-chat">New chat</button>
-      <button id="settings-button" aria-controls="settings" aria-expanded="false">Settings</button>
+      <button id="toggle-sidebar" aria-controls="sidebar" aria-expanded="true" aria-label="Conversations">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M8 3v14"/></svg>
+        <span>Conversations</span>
+      </button>
+      <button id="new-chat"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 10h14M10 3v14"/></svg>New chat</button>
+      <button id="settings-button" aria-label="Settings" aria-controls="settings" aria-expanded="false">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>
+        <span>Settings</span>
+      </button>
     </div>
   </header>
   <main id="terminal">
     <aside id="sidebar">
+      <h2>Conversations</h2>
       <p id="conversation-status" role="status">Loading saved chats…</p>
       <nav id="conversation-list" aria-label="Saved conversations"></nav>
+      <p class="empty-list">Your saved notes and chats will appear here.</p>
     </aside>
     <section id="chat" aria-label="Chat">
       <div id="chat-actions">
@@ -34,22 +43,35 @@
         </details>
       </div>
       <div id="notices">
-        <p id="save-status" class="notice" role="status">Choose or create a chat.</p>
+        <p id="save-status" class="notice" role="status">Write a note or ask a question to begin.</p>
         <p id="context-notice" role="status" hidden></p>
       </div>
       <div id="message-area">
         <div id="messages" aria-live="polite"></div>
+        <div class="welcome">
+          <div class="seal"><img src="/ember-node-icon.png" alt=""></div>
+          <h2>What do you notice?</h2>
+          <ol aria-label="Fivefold Spiral">
+            <li><span aria-hidden="true">🜃</span>Observe</li>
+            <li><span aria-hidden="true">🜁</span>Reflect</li>
+            <li><span aria-hidden="true">🜄</span>Act</li>
+            <li><span aria-hidden="true">🜂</span>Refine</li>
+            <li><span aria-hidden="true">Æ</span>Relate</li>
+          </ol>
+        </div>
         <button id="latest-message" type="button" hidden>Latest message</button>
       </div>
       <form id="composer">
-        <label for="draft">Message</label>
-        <textarea id="draft" rows="4" placeholder="Write or paste a passage…"></textarea>
+        <label for="draft">Entry</label>
+        <textarea id="draft" rows="3" placeholder="Write or paste a passage…" aria-describedby="privacy"></textarea>
         <div>
-          <button id="send" type="submit">Send</button>
+          <button id="save-note" type="button">Save note</button>
+          <button id="send" type="submit">Ask local AI</button>
           <select id="retry-target" aria-label="Unresolved request" hidden></select>
           <button id="retry" type="button" hidden>Retry unresolved request</button>
           <button id="stop" type="button" disabled>Stop</button>
         </div>
+        <small id="privacy">Notes stay on this device. Local AI sees recent chat history, including notes.</small>
       </form>
     </section>
     <aside id="settings" hidden>

@@ -5,8 +5,8 @@ const activeRequests = new Map();
 const conversationUi = new Map();
 let creatingConversation = null;
 let loadVersion = 0;
+let listVersion = 0;
 const draftPrefix = 'ember-node-draft:';
-const composerDraftKey = draftPrefix + 'composer';
 
 const byId = id => document.getElementById(id);
 const status = text => { byId('save-status').textContent = text; };
@@ -101,8 +101,8 @@ function applyConversation(conversation, messagePosition) {
         scrollTop: messagePosition ? messagePosition.scrollTop : currentUi.scrollTop,
     });
     const activeRequest = activeRequests.get(conversation.id);
-    byId('send').disabled = Boolean(activeRequest);
-    byId('stop').disabled = !activeRequest;
+    byId('save-note').disabled = byId('send').disabled = Boolean(activeRequest);
+    byId('stop').disabled = !activeRequest || Boolean(activeRequest.note);
     const unresolved = Object.values(getRequests(conversation.id));
     const retryTarget = byId('retry-target');
     retryTarget.replaceChildren();
@@ -111,7 +111,7 @@ function applyConversation(conversation, messagePosition) {
         retryTarget.append(option);
     });
     retryTarget.hidden = unresolved.length < 2;
-    byId('retry').hidden = !unresolved.length;
+    byId('retry').hidden = Boolean(activeRequest) || !unresolved.length;
     byId('retry').textContent = unresolved.length === 1
         ? 'Retry: ' + unresolved[0].content.slice(0, 48)
         : 'Retry selected unresolved request';
@@ -122,27 +122,34 @@ function applyConversation(conversation, messagePosition) {
     }
 }
 
-async function loadConversation(id) {
+async function loadConversation(id, { automatic = false } = {}) {
     persistVisibleDraft();
     const version = ++loadVersion;
     const data = await request('/api/conversations/' + encodeURIComponent(id));
-    if (version !== loadVersion) return;
+    if (version !== loadVersion || (automatic && byId('draft').value)) return;
     applyConversation(data.conversation);
-    refreshList().catch(() => {});
+    if (!automatic) closeCompactSidebar();
+    for (const button of byId('conversation-list').children) {
+        button.className = button.value === id ? 'selected' : '';
+    }
 }
 
 async function refreshList() {
+    const version = ++listVersion;
     const { conversations } = await request('/api/conversations');
+    if (version !== listVersion) return;
     const list = byId('conversation-list');
     list.replaceChildren();
     conversations.forEach(conversation => {
         const button = document.createElement('button');
+        button.value = conversation.id;
         button.textContent = conversation.title + (conversation.recovery && conversation.recovery.recovered ? ' (recovered)' : '');
         button.className = conversation.id === (activeConversation && activeConversation.id) ? 'selected' : '';
         button.onclick = () => loadConversation(conversation.id).catch(error => status(error.message));
         list.append(button);
     });
     byId('conversation-status').textContent = conversations.length + ' saved chat' + (conversations.length === 1 ? '' : 's');
+    return conversations[0];
 }
 
 async function createChat() {
@@ -161,7 +168,7 @@ async function createConversationForFirstMessage(content) {
     if (creatingConversation) return null;
     const version = ++loadVersion;
     creatingConversation = { version, content };
-    byId('send').disabled = true;
+    byId('save-note').disabled = byId('send').disabled = true;
     setConversationStatus(null, 'Creating chat…');
     try {
         const { conversation } = await request('/api/conversations', {
@@ -178,7 +185,7 @@ async function createConversationForFirstMessage(content) {
         throw error;
     } finally {
         creatingConversation = null;
-        if (!activeConversation) byId('send').disabled = false;
+        if (!activeConversation) byId('save-note').disabled = byId('send').disabled = false;
     }
 }
 
@@ -196,7 +203,7 @@ async function submitRequest(conversation, requestState) {
     activeRequests.set(conversation.id, requestState);
     saveRequest(requestState);
     if (activeConversation && activeConversation.id === conversation.id) {
-        byId('send').disabled = true;
+        byId('save-note').disabled = byId('send').disabled = true;
         byId('stop').disabled = false;
         byId('retry').hidden = true;
     }
@@ -234,9 +241,36 @@ async function submitRequest(conversation, requestState) {
     }
 }
 
-async function sendMessage(event) {
+async function saveNote(conversation, rawDraft) {
+    const id = conversation.id;
+    activeRequests.set(id, { note: true });
+    if (activeConversation?.id === id) {
+        byId('save-note').disabled = byId('send').disabled = true;
+        byId('retry').hidden = true;
+    }
+    setConversationStatus(id, 'Saving note…');
+    let updated;
+    try {
+        const result = await request('/api/conversations/' + encodeURIComponent(id) + '/messages', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'user', content: rawDraft }),
+        });
+        updated = result.conversation;
+        clearSubmittedDraft({ conversationId: id, content: rawDraft });
+        setConversationStatus(id, 'Note saved locally.');
+        refreshList().catch(() => {});
+    } catch (error) {
+        setConversationStatus(id, 'Could not confirm note save. Check the chat before retrying. ' + error.message);
+    } finally {
+        activeRequests.delete(id);
+        if (activeConversation?.id === id) applyConversation(updated || activeConversation, captureMessagePosition());
+    }
+}
+
+async function sendMessage(event, note = false) {
     event.preventDefault();
-    const content = byId('draft').value.trim();
+    const rawDraft = byId('draft').value;
+    const content = rawDraft.trim();
     if (!content) return;
     persistVisibleDraft();
     let conversation = activeConversation;
@@ -246,9 +280,10 @@ async function sendMessage(event) {
         if (!conversation) return;
     }
     if (activeRequests.has(conversation.id)) {
-        status('A response is already running for this chat.');
+        status('This chat is still saving or waiting for a response.');
         return;
     }
+    if (note) return saveNote(conversation, rawDraft);
     return submitRequest(conversation, { conversationId: conversation.id, requestId: crypto.randomUUID(), content });
 }
 
@@ -282,8 +317,12 @@ async function loadRuntime() {
     }
 }
 
-byId('new-chat').onclick = () => createChat().catch(error => status(error.message));
+byId('new-chat').onclick = () => {
+    closeCompactSidebar();
+    return createChat().catch(error => status(error.message));
+};
 byId('composer').onsubmit = sendMessage;
+byId('save-note').onclick = event => sendMessage(event, true).catch(error => status(error.message));
 byId('retry').onclick = () => {
     if (!activeConversation || activeRequests.has(activeConversation.id)) return;
     const unresolved = Object.values(getRequests(activeConversation.id));
@@ -357,6 +396,9 @@ byId('delete-chat').onclick = async () => {
         renderMessages([]);
         byId('context-notice').textContent = '';
         byId('context-notice').hidden = true;
+        byId('save-note').disabled = byId('send').disabled = false;
+        byId('stop').disabled = true;
+        byId('retry').hidden = byId('retry-target').hidden = true;
         status('Chat deleted.');
         refreshList();
     } catch (error) { status(error.message); }
@@ -373,6 +415,14 @@ byId('toggle-sidebar').onclick = () => {
         closePanel('instructions', 'instructions-button');
     }
 };
+const compactScreen = window.matchMedia?.('(max-width: 860px)');
+function closeCompactSidebar() {
+    if (!compactScreen?.matches) return;
+    byId('sidebar').hidden = true;
+    byId('toggle-sidebar').setAttribute('aria-expanded', 'false');
+}
+closeCompactSidebar();
+compactScreen?.addEventListener('change', closeCompactSidebar);
 const panelOpeners = new Map();
 function closePanel(id, buttonId, restoreFocus = false) {
     const panel = byId(id);
@@ -388,6 +438,7 @@ function closePanel(id, buttonId, restoreFocus = false) {
     }
 }
 function openPanel(id, buttonId) {
+    closeCompactSidebar();
     const panel = byId(id);
     panelOpeners.set(id, byId(buttonId));
     panel.hidden = false;
@@ -481,11 +532,14 @@ document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     if (!byId('instructions').hidden) closePanel('instructions', 'instructions-button', true);
     else if (!byId('settings').hidden) closePanel('settings', 'settings-button', true);
+    else closeCompactSidebar();
 });
 
 byId('draft').value = getDraft(null);
-refreshList().then(async () => {
-    const { conversations } = await request('/api/conversations');
-    if (conversations[0] && !getDraft(null)) await loadConversation(conversations[0].id);
+refreshList().then(latest => {
+    // Reopen only while the user has neither navigated nor started writing.
+    if (latest && loadVersion === 0 && !byId('draft').value) {
+        return loadConversation(latest.id, { automatic: true });
+    }
 }).catch(error => status(error.message));
 loadRuntime();

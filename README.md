@@ -6,30 +6,34 @@ Ember Node's purpose is to help a person become more capable through
 participation in reality — not more dependent on AI. AI is a companion and
 instrument inside the Node, never its authority.
 
-## Primary Architecture (Phase 20)
+## Using the current app
 
-The Node's permanent primary architecture is three spaces:
+The browser opens **Conversations**. Write or paste a passage with its source.
+**Save note** adds a Sentinel message locally without requesting an AI response.
+**Ask local AI** sends the active instructions and up to 18 recent messages
+(including notes and the current message) to the configured runtime. Keep material
+you do not want included in another chat. A draft stays in this browser;
+a saved message goes to the Node data root. Use **Chat tools → Export Markdown**
+to take a readable copy.
 
-- **SESSION** — What am I working on? (active work)
-- **HEARTH** — What do I already have? (durable continuity)
-- **THRESHOLD** — What is entering or leaving the Node? (intentional exchange)
+The current Green Fire practice is **Observe → Reflect → Act → Refine → Relate**.
+Revisit any stage, or simply write. Refine identifies what to keep and its limits;
+Relate connects that learning to others and invites feedback. Saving a message
+does not promote it to Hearth memory.
 
-Work inside Session follows a human cycle: **Observe → Reflect → Act →
-Refine → Remember**. Compression is preferable to expansion: when a choice
-exists between adding a new surface and folding a capability into an
-existing one, folding wins.
+New installations seed instructions adapted from [Green Fire Archive](https://greenfirearchive.app/greenfire)
+Core 1.1.0 (CC BY-NC-SA 4.0). Existing local instructions are not silently replaced.
+Compare them in **Chat tools → Active instructions**. To opt in, confirm and
+choose **Adopt bundled defaults**. This replaces identity and spiral, keeping
+one prior copy of each as `.previous`; user-context.md is left alone.
 
-Session → Thread → Hearth continuity is implemented. See
-[`docs/PHASE_20_ARCHITECTURE.md`](docs/PHASE_20_ARCHITECTURE.md) for the
-full architecture contract and compatibility boundaries.
+## Architecture and compatibility
 
-## Historical / Advanced Systems
-
-Council, archetypes, caches, model roles, runtime tuning, Prompt Bridges,
-Forge, and Threads remain available as contextual tools reached
-from within Session, Hearth, or Threshold — not additional primary
-destinations. The list below documents the terminology from earlier
-phases; it is historical context, not the primary map of the application:
+[Phase 20](docs/PHASE_20_ARCHITECTURE.md) describes Session (work), Hearth
+(continuity) and Threshold (exchange). These are design responsibilities, not
+three tabs in the current chat. Older Session and Signal Thread APIs retain
+their own stage vocabularies. The following terminology describes retained
+services, not additional controls in the browser.
 
 - **🜂 Hearth** — Ember Prime continuity and remembered signal.
 - **🜁 Ember Council** — Sentinel Archetypes and active refinement.
@@ -69,11 +73,14 @@ These levels indicate continuity refinement posture, not rarity, power, or loot 
 ## Quick Start
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
 Open `http://localhost:3477`.
+
+See the [field-test checklist](docs/field-test-checklist.md) to verify offline
+writing, restart and export, or to prepare for a laptop change.
 
 ## Requirements
 
@@ -81,13 +88,14 @@ Open `http://localhost:3477`.
   locked engine requirement; Node 18 is no longer sufficient. See `engines`
   in `package.json`.
 - Ollama running locally (optional — the Ember Node starts and remains usable
-  as a local archive and Session instrument without it; AI features simply
+  for local notes, chat history and Markdown export without it; AI features simply
   report as unavailable until Ollama is running)
 - Recommended model: `ollama pull gemma3:4b`
 
 ## Core Runtime Surfaces
 
-- Chat: `POST /api/chat`
+- Browser: `/api/conversations`, `POST /api/conversations/:id/messages` (local), `POST /api/conversations/:id/respond` (AI)
+- Additional server APIs (not the browser chat flow): `POST /api/chat`
 - Threshold intake: `POST /api/threshold/import`, `GET /api/threshold/files`
 - Threshold markdown intake: `POST /api/threshold/inbox/markdown`
 - Threshold cache drafts: `POST /api/threshold/cache-drafts`, `GET /api/threshold/cache-drafts`, `GET /api/threshold/cache-drafts/:id`, `POST /api/threshold/cache-drafts/:id/documents/add`, `DELETE /api/threshold/cache-drafts/:id/documents`, `GET /api/threshold/cache-drafts/:id/documents/content`, `POST /api/threshold/cache-drafts/:id/export`, `POST /api/threshold/cache-drafts/:id/install`, `DELETE /api/threshold/cache-drafts/:id`
@@ -178,8 +186,12 @@ The repository-root installer assets are:
 - `green-fire-core-cache.zip` — Green Fire Core, package version **1.0.0**.
 - `green-fire-library.zip` — Green Fire Machine-Readable Library, package version **2.0.0**.
 
-Both packages install into `archive/packages/` and are available through Reader.
-# Workspace backup recovery
+These earlier editions install into `archive/packages/` for the Reader API.
+They are not the current Archive releases or automatically added to conversation
+prompts. The Windows launcher may install dependencies on first run; this source
+tree alone is not an offline installation kit.
+
+## Workspace backup recovery (server API, not in Settings)
 
 Workspace backups are full **replacement** snapshots: restoring one removes records not present in the backup. To restore a downloaded backup into a fresh installation, set `EMBER_NODE_DATA_ROOT` to the new empty data directory, create its `exports` directory, copy the downloaded ZIP there, then use the workspace restore operation with that local file. The previous data root is retained beside it as a `.pre-restore-<id>` directory until it is manually removed after verification.
 

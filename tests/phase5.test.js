@@ -16,6 +16,20 @@ const axios   = require('axios');
 
 jest.mock('axios');
 
+// Keep the developer's storage overrides out of this suite.
+const rootKeys = ['EMBER_NODE_DATA_ROOT', 'EMBER_DATA_ROOT'];
+const originalEnv = { ...process.env };
+beforeAll(() => {
+    for (const key of rootKeys) delete process.env[key];
+});
+
+afterAll(() => {
+    for (const key of rootKeys) {
+        if (originalEnv[key] === undefined) delete process.env[key];
+        else process.env[key] = originalEnv[key];
+    }
+});
+
 // ── storageConfig ─────────────────────────────────────────────────────────────
 
 describe('storageConfig — default data root', () => {
@@ -24,13 +38,23 @@ describe('storageConfig — default data root', () => {
 
     beforeEach(() => {
         jest.resetModules();
-        delete process.env.EMBER_DATA_ROOT;
         storageConfig = require('../app/storageConfig');
     });
 
-    test('DATA_ROOT defaults to ~/.ember-node', () => {
-        const expected = path.join(os.homedir(), '.ember-node');
-        expect(storageConfig.DATA_ROOT).toBe(expected);
+    test.each([
+        ['win32', 'Documents', 'Ember-Node-Data'],
+        ['linux', '.ember-node'],
+        ['darwin', '.ember-node'],
+    ])('default data root on %s', (platform, ...parts) => {
+        const simulated = Object.create(process, { platform: { value: platform } });
+        const mock = jest.replaceProperty(global, 'process', simulated);
+        try {
+            jest.isolateModules(() => {
+                expect(require('../app/storageConfig').DATA_ROOT).toBe(path.join(os.homedir(), ...parts));
+            });
+        } finally {
+            mock.restore();
+        }
     });
 
     test('ROOM_DIRS are sub-paths of DATA_ROOT', () => {

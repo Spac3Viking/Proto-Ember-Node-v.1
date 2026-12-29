@@ -37,7 +37,25 @@ never its authority.
 These three spaces are the permanent destinations of the Node. Everything
 else exists to serve them.
 
-## The Session cycle
+## Current conversation boundary
+
+The shipped browser uses Conversations for active work and Markdown export.
+The three spaces describe responsibilities, not the current navigation.
+Use the Fivefold Elemental Spiral (Observe → Reflect → Act → Refine → Relate)
+for new chat guidance. Memory is carried through discernment in Refine and
+exchange in Relate. No stage change or memory promotion is inferred from text.
+
+Keep the following compatibility contracts separate: Session ends at Remember;
+Signal Thread supports Remember and Relate; neither vocabulary constrains
+conversation records. Do not rewrite stored stages when changing instructions.
+
+For adaptations, reuse the conversation API and storage configuration. The
+browser calls the messages route for local writing; only the respond path
+needs the instruction builder and AI gateway. The full server still mounts
+legacy services and starts Archive work. Before claiming lightweight support,
+isolate that startup work and measure it on the target device.
+
+## The Session cycle (existing Session API)
 
 Work inside Session follows a human cycle, not a model-driven one:
 
