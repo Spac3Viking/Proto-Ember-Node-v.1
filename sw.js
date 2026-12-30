@@ -1,5 +1,5 @@
-const version = "49d8e6539e1d39746e811ff9ef671e800553edb29a6233cbdaabafa3a0e19af0";
-const assets = ["style.css","ember-node-icon.png","atlas.js","handoff.js","core.js","backup.js","storage.js","notebook.js","notebook.css","offline.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","index.html"];
+const version = "ea21a74de24b847030b5bb82740baa773eb8d3a3afa84bd41daea39ea9d659a2";
+const assets = ["style.css","atlas.js","handoff.js","core.js","backup.js","storage.js","notebook.js","notebook.css","offline.js","cache-format.js","cache.js","zip.js","relationships.js","vocabulary.js","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","index.html"];
 'use strict';
 
 // The build embeds the exact asset list and its version before this script.

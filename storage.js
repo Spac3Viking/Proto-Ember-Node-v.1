@@ -3,77 +3,161 @@
 // Resolve writes only after commit. Read and check the revision under the same write lock.
 function openNotebook() {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open('ember-portable', 2);
+        const request = indexedDB.open('ember-portable', 3);
         request.onupgradeneeded = event => {
             if (event.oldVersion < 1) {
                 const notes = request.result.createObjectStore('notes', { keyPath: 'id', autoIncrement: true });
                 notes.createIndex('recent', ['updated', 'id', 'title']);
             }
-            const maps = request.result.createObjectStore('maps', { keyPath: 'id', autoIncrement: true });
-            maps.createIndex('recent', ['updated', 'id', 'title']);
+            if (event.oldVersion < 2) {
+                const maps = request.result.createObjectStore('maps', { keyPath: 'id', autoIncrement: true });
+                maps.createIndex('recent', ['updated', 'id', 'title']);
+            } else {
+                const cursor = request.transaction.objectStore('maps').openCursor();
+                cursor.onsuccess = () => {
+                    if (!cursor.result) return;
+                    const map = cursor.result.value;
+                    cacheFormat.identifyPins([map]);
+                    cursor.result.update(map);
+                    cursor.result.continue();
+                };
+            }
+            const state = request.result.createObjectStore('state');
+            state.put({ meta: cacheFormat.blank(), revision: 0, generation: 0 }, 'active');
         };
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error('Close other Ember tabs and reload.'));
         request.onsuccess = () => {
             const db = request.result;
             db.onversionchange = () => db.close();
-            resolve(notebookStore(db));
+            const active = db.transaction('state').objectStore('state').get('active');
+            active.onerror = () => reject(active.error);
+            active.onsuccess = () => resolve(notebookStore(db, active.result.generation));
         };
     });
 }
 
-function notebookStore(db) {
-    function read(start, name = 'notes') {
+function notebookStore(db, generation) {
+    // Check the cache generation under the same lock as the operation. An old
+    // tab must never edit a same-numbered note in a newly loaded collection.
+    function transact(names, mode, work, expected) {
         return new Promise((resolve, reject) => {
-            const tx = db.transaction(name);
-            tx.onabort = () => reject(tx.error);
-            start(tx.objectStore(name), resolve);
+            const tx = db.transaction(['state', ...names], mode);
+            const state = tx.objectStore('state');
+            const current = state.get('active');
+            let result;
+            tx.onabort = () => reject(new Error('Storage interrupted or full. No changes made.'));
+            tx.oncomplete = () => resolve(result);
+            function fail(error) {
+                try { tx.abort(); }
+                catch (aborted) {
+                    // An interruption may have already initiated rollback.
+                    if (aborted.name === 'InvalidStateError') return;
+                    reject(aborted);
+                }
+                reject(error);
+            }
+            current.onsuccess = () => {
+                const info = current.result;
+                if (generation !== info.generation || (expected != null && info.revision !== expected)) {
+                    fail(new Error('Cache changed elsewhere. Keep a copy of any draft and reload.'));
+                    return;
+                }
+                try {
+                    work(tx, info, value => { result = value; }, fail);
+                } catch (error) { fail(error); }
+            };
         });
     }
+    function touch(tx, info) {
+        info.revision++;
+        info.meta.modified = Date.now();
+        tx.objectStore('state').put(info, 'active');
+    }
+    function read(start, name = 'notes') {
+        return transact([name], 'readonly', (tx, info, done) => start(tx.objectStore(name), done));
+    }
+    function collect(tx, info, done) {
+        const notes = tx.objectStore('notes').getAll();
+        const maps = tx.objectStore('maps').getAll();
+        maps.onsuccess = () => done({ notes: notes.result, maps: maps.result, meta: info.meta });
+    }
     return {
-        snapshot: () => new Promise((resolve, reject) => {
-            const tx = db.transaction(['notes', 'maps']);
-            const notes = tx.objectStore('notes').getAll();
-            const maps = tx.objectStore('maps').getAll();
-            tx.oncomplete = () => resolve({ notes: notes.result, maps: maps.result });
-            tx.onabort = () => reject(new Error('Unable to read the notebook.'));
+        info: () => transact([], 'readonly', (tx, info, done) => {
+            const key = tx.objectStore('state').getKey('previous');
+            key.onsuccess = () => done({ ...info, recovery: !!key.result });
         }),
-        restore: data => new Promise((resolve, reject) => {
-            // Recheck the destination under the write lock. Even if the last
-            // add fails, IndexedDB rolls back every addition in this batch.
-            const tx = db.transaction(['notes', 'maps'], 'readwrite');
-            const count = {};
-            for (const name of ['notes', 'maps']) {
-                const store = tx.objectStore(name);
-                const request = store.getAll();
-                request.onsuccess = () => {
-                    const additions = notebookBackup.additions(request.result, data[name], name);
-                    count[name] = additions.length;
-                    for (const record of additions) store.add(record);
-                };
-            }
-            tx.oncomplete = () => resolve(count);
-            tx.onabort = () => reject(new Error('Restore failed. No notes changed. Check available storage.'));
+        snapshot: expected => transact(['notes', 'maps'], 'readonly', (tx, info, done) => collect(tx, info, done), expected),
+        previous: () => transact([], 'readonly', (tx, info, done) => {
+            const previous = tx.objectStore('state').get('previous');
+            previous.onsuccess = () => done(previous.result);
         }),
-        saveMap: (map, remove = false) => new Promise((resolve, reject) => {
-            const tx = db.transaction('maps', 'readwrite');
+        describe: (values, expected) => transact([], 'readwrite', (tx, info) => {
+            if (cacheFormat.fields.every(key => info.meta[key] === values[key])) return;
+            info.meta = cacheFormat.metadata({ ...info.meta, ...values });
+            touch(tx, info);
+        }, expected),
+        async replace(next, expected) {
+            cacheFormat.validate(next);
+            const updated = await transact(['notes', 'maps'], 'readwrite', (tx, info, done, fail) => {
+                collect(tx, info, previous => {
+                    try {
+                        const state = tx.objectStore('state');
+                        state.put(previous, 'previous');
+                        const dangling = cacheFormat.missing(next);
+                        for (const name of ['notes', 'maps']) {
+                            const target = tx.objectStore(name);
+                            target.clear();
+                            for (const record of next[name]) target.add(record);
+                            // Advance the auto-increment counter beyond deleted targets
+                            // on a fresh device so a later addition cannot hijack a link.
+                            const prefix = name === 'notes' ? 'note:' : 'image:';
+                            let reserve = 0;
+                            for (const ref of dangling) {
+                                if (ref.startsWith(prefix)) reserve = Math.max(reserve, Number(ref.slice(prefix.length)));
+                            }
+                            if (reserve) {
+                                target.add({ id: reserve });
+                                target.delete(reserve);
+                            }
+                        }
+                        state.put({ meta: next.meta, revision: info.revision + 1, generation: info.generation + 1 }, 'active');
+                        done(info.generation + 1);
+                    } catch (error) { fail(error); }
+                });
+            }, expected);
+            generation = updated;
+        },
+        remove: (name, record, expected) => transact([name], 'readwrite', (tx, info, done, fail) => {
+            const table = tx.objectStore(name);
+            const current = table.get(record.id);
+            current.onsuccess = () => {
+                if (current.result?.version !== record.version) {
+                    fail(new Error('Record changed. Reopen it before deleting.'));
+                    return;
+                }
+                touch(tx, info);
+                table.delete(record.id);
+            };
+        }, expected),
+        saveMap: map => transact(['maps'], 'readwrite', (tx, info, done, fail) => {
+            touch(tx, info);
             const maps = tx.objectStore('maps');
             const next = { ...map, updated: Date.now(), version: (map.version || 0) + 1 };
-            let write;
-            tx.oncomplete = () => resolve(remove ? null : { ...next, id: write.result });
-            tx.onabort = () => reject(new Error('Atlas save failed. Check available storage.'));
+            function finish(write) {
+                write.onsuccess = () => done({ ...next, id: write.result });
+            }
             if (!map.id) {
-                write = maps.add(next);
+                finish(maps.add(next));
                 return;
             }
             const current = maps.get(map.id);
             current.onsuccess = () => {
                 if (current.result?.version !== map.version) {
-                    reject(new Error('Image changed elsewhere. Reopen the Atlas before editing.'));
-                    tx.abort();
+                    fail(new Error('Image changed elsewhere. Reopen the Atlas before editing.'));
                     return;
                 }
-                write = remove ? maps.delete(map.id) : maps.put(next);
+                finish(maps.put(next));
             };
         }),
         list: (name = 'notes') => read((store, done) => {
@@ -91,20 +175,15 @@ function notebookStore(db) {
             const request = store.get(id);
             request.onsuccess = () => done(request.result);
         }, name),
-        save: draft => new Promise((resolve, reject) => {
-            const tx = db.transaction('notes', 'readwrite');
+        save: draft => transact(['notes'], 'readwrite', (tx, info, done, fail) => {
             const store = tx.objectStore('notes');
-            let note, write;
-            tx.oncomplete = () => resolve({ ...note, id: write.result });
-            tx.onabort = () => reject(new Error('Browser save failed. Download a copy to keep your work.'));
             function commit(current) {
                 try {
-                    note = notebookCore.revision(draft, current, Date.now());
-                    write = store.put(note);
-                } catch (error) {
-                    reject(error);
-                    tx.abort();
-                }
+                    const note = notebookCore.revision(draft, current, Date.now());
+                    const write = store.put(note);
+                    write.onsuccess = () => done({ ...note, id: write.result });
+                    touch(tx, info);
+                } catch (error) { fail(error); }
             }
             if (draft.id == null) return commit();
             const request = store.get(draft.id);
