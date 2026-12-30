@@ -46,21 +46,26 @@ The Atlas works offline. Images and annotations stay in the browser until you
 download a backup. See [Field Atlas](docs/PASS_07_FIELD_ATLAS.md) for image
 limits and how pinned notes work.
 
-## Move the notebook and Atlas to another device
+## Local Pass 02 preview
 
-1. Save pending edits with **Save in browser** or **Save pin**. Choose **Back up all**,
-   check the count, then **Download backup**. Keep the resulting
-   `Ember-Node-…Z.json` file private. It is unencrypted.
-2. Transfer that one file using your preferred storage. On the new device, open
-   the installed notebook and choose **Restore backup**. Select the JSON file,
-   review the date and count, then confirm.
-3. Check the saved notes list and open a few entries before retiring the original
-   device. Restore keeps existing notes, skips matching revisions and adds
-   different versions as separate notes. It works offline.
+The [relationships and markers guide](docs/PORTABLE_CACHE_PASS_02.md)
+covers linked notes and images, editable templates, marker choices and Back.
+The preview writes version 2 cache ZIPs and reads Pass 01 ZIPs.
 
-This covers all portable notes, Atlas images, credits, pins and field notes,
-up to 64 MiB per backup. Desktop data and other browser profiles remain separate.
-**Download .md** exports only the current notebook entry.
+The live Pass 08 app still uses JSON backups and additive restore. This local
+preview uses one active cache and one automatic local recovery copy. Test it
+on a separate localhost origin with disposable material. The browser database
+upgrades when opened and older code cannot open the upgraded database.
+
+1. In Notebook, use **Cache Info** to name the collection. Save drafts first.
+2. Choose **Save Cache** and **Download ZIP**. Verify the copy in Files.
+   The ZIP includes all saved writing, image copies, pins and cache details.
+   Anyone with the file can read it.
+3. **New Cache**, **Load Cache** and **Recover previous** replace the active
+   collection after review. The outgoing collection becomes the one recovery
+   copy. Both live in the same browser storage and can be cleared together.
+
+See [Pass 01 verification and limitations](docs/PORTABLE_CACHE_PASS_01.md).
 
 ## Local notebook preview
 

@@ -8,20 +8,25 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <title>Portable notebook · Ember Node</title>
-  <link rel="icon" href="../ember-node-icon.png">
+  <link rel="icon" href="icon-192.png">
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="notebook.css">
   <script defer src="core.js"></script>
   <script defer src="backup.js"></script>
+  <script defer src="zip.js"></script>
+  <script defer src="vocabulary.js"></script>
+  <script defer src="cache-format.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="notebook.js"></script>
   <script defer src="atlas.js"></script>
+  <script defer src="relationships.js"></script>
   <script defer src="handoff.js"></script>
+  <script defer src="cache.js"></script>
   <!-- offline-entry -->
 </head>
 <body>
   <header class="bar">
-    <h1><img class="node-glyph" src="../ember-node-icon.png" alt=""> Ember <span>Node</span></h1>
+    <h1><button id="about" aria-label="About Ember Node" aria-haspopup="dialog"><img class="node-glyph" src="icon-192.png" alt="">Info</button> Ember <span>Node</span></h1>
     <small id="offline" role="status">Portable notebook</small>
   </header>
   <main>
@@ -31,14 +36,19 @@
         <button id="atlas-tab" aria-pressed="false">Field Atlas</button>
         <button id="handoff" aria-haspopup="dialog">AI handoff</button>
       </nav>
+      <button id="trail" hidden>← Back</button>
       <div id="notebook">
       <div class="actions">
         <select id="library" aria-label="Saved notes in this browser"></select>
         <button id="new">New note</button>
+        <button id="templates" aria-haspopup="dialog">Templates</button>
         <button id="open">Open file</button>
         <input type="file" id="file" accept=".md,.txt" hidden>
       </div>
-      <input id="title" aria-label="Note title" placeholder="Untitled" autocomplete="off">
+      <div class="actions">
+        <input id="title" aria-label="Note title" placeholder="Untitled" autocomplete="off">
+        <button id="attach" aria-haspopup="dialog">Attach</button>
+      </div>
       <textarea id="text" aria-label="Note" placeholder="What do you notice?" spellcheck="false" autocomplete="off"></textarea>
       <div class="actions">
         <button id="save">Save in browser</button>
@@ -73,14 +83,53 @@
         </div>
       </div>
       <p role="status" id="status">Opening notebook…</p>
-      <div class="actions backup-actions">
-        <button id="backup">Back up all</button>
-        <button id="restore">Restore backup</button>
-        <input type="file" id="backup-file" accept=".json,application/json" hidden>
-        <small>Browser data can be cleared. Keep a copy somewhere safe.</small>
+      <div id="cache-controls">
+        <div class="cache-title"><strong id="cache-name">Untitled cache</strong>
+          <button id="recover" hidden>Recover previous</button>
+        </div>
+        <div class="cache-buttons">
+          <button id="new-cache">New Cache</button>
+          <button id="cache-info">Cache Info</button>
+          <button id="backup">Save Cache</button>
+          <button id="restore">Load Cache</button>
+          <input type="file" id="backup-file" accept=".zip,.json,application/zip,application/json" hidden>
+        </div>
       </div>
     </section>
   </main>
+  <dialog id="intro" aria-labelledby="signal">
+    <h2 id="signal">ᚠ — Signal Received</h2>
+    <p>Ember Node is a field notebook and atlas. Write what you notice. Place a pin on a map, photograph or sketch. Save a cache so someone else can follow what you found.</p>
+    <p>Green Fire is a practical philosophical tradition. Try the Spiral on something in front of you.</p>
+    <ol>
+      <li><strong>🜃 Earth · Observe</strong>What is here?</li>
+      <li><strong>🜁 Air · Reflect</strong>What am I assuming?</li>
+      <li><strong>🜄 Water · Act</strong>What can I try?</li>
+      <li><strong>🜂 Fire · Refine</strong>What changed? What is worth keeping?</li>
+      <li><strong>Æ Æther · Relate</strong>Who or what does this affect? What will I pass on?</li>
+    </ol>
+    <p>You can work offline without AI. AI handoff prepares only what you choose. Browser storage can be cleared. Save a cache to Files for a separate copy.</p>
+    <button id="close-intro">Close</button>
+  </dialog>
+  <dialog id="templates-dialog" aria-labelledby="templates-heading">
+    <h2 id="templates-heading">From template</h2>
+    <p>Start a new editable Markdown draft.</p>
+    <div id="template-list"></div>
+    <button id="close-templates">Cancel</button>
+  </dialog>
+  <dialog id="attachments" aria-labelledby="links-heading">
+    <h2 id="links-heading">Note links</h2>
+    <p id="source-name"></p>
+    <div id="note-links"></div>
+    <button id="import-text">Import text or Markdown</button>
+    <input id="attachment-file" type="file" accept=".md,.txt" hidden>
+    <p>Import creates a saved note. Save the parent note to keep link changes. Removing a link keeps its target.</p>
+    <p role="alert"></p>
+    <div class="actions">
+      <button id="done-links">Done</button>
+      <button id="delete-note">Delete note</button>
+    </div>
+  </dialog>
   <dialog id="exchange" aria-labelledby="exchange-heading">
     <div class="actions">
       <h2 id="exchange-heading">AI handoff</h2>
@@ -142,6 +191,11 @@
   </dialog>
   <dialog id="pin-dialog" aria-labelledby="pin-heading">
     <h2 id="pin-heading">Field pin</h2>
+    <details id="mark-picker">
+      <summary><span id="mark-sample"></span> <span id="mark-label"></span></summary>
+      <div id="colors" aria-label="Marker color"></div>
+      <div id="symbols"></div>
+    </details>
     <label>Name<input id="pin-name" maxlength="100" placeholder="Point of interest"></label>
     <label>Category<input id="category" maxlength="60" list="categories" placeholder="Choose or write your own"></label>
     <datalist id="categories">
@@ -150,6 +204,7 @@
     </datalist>
     <label>Field note<textarea id="field-note" rows="4"></textarea></label>
     <select id="copy-note" aria-label="Copy a saved note"></select>
+    <div id="pin-links"></div>
     <p id="pin-error" role="alert"></p>
     <div class="actions">
       <button id="save-pin">Save pin</button>
@@ -157,14 +212,44 @@
       <button id="delete-pin">Remove</button>
     </div>
   </dialog>
-  <dialog id="backup-dialog" aria-labelledby="backup-heading">
-    <h2 id="backup-heading">Notebook &amp; Atlas backup</h2>
-    <p id="summary"></p>
-    <p>This file is unencrypted. Anyone with it can view your notes, images and pins.</p>
-    <div class="actions">
-      <a id="save-backup">Download backup</a>
-      <button id="close-backup">Cancel</button>
+  <dialog id="identity" aria-labelledby="info-heading">
+    <h2 id="info-heading">Cache Info</h2>
+    <p id="dates"></p>
+    <label>Title<input id="meta-title" maxlength="2000"></label>
+    <label>Author or alias<input id="meta-author" maxlength="2000"></label>
+    <div class="cache-pair">
+      <label>Classification<select id="meta-classification"></select></label>
+      <label>Type<select id="meta-type"></select></label>
     </div>
+    <label>Origin or provenance<input id="meta-origin" maxlength="2000"></label>
+    <label>Description<textarea id="meta-description" rows="2" maxlength="2000"></textarea></label>
+    <label>Attribution or license<input id="meta-license" maxlength="2000"></label>
+    <p role="alert"></p>
+    <div class="actions"><button id="apply-info">Save info</button><button id="close-info">Cancel</button></div>
+  </dialog>
+  <dialog id="cache-dialog" aria-labelledby="cache-heading">
+    <h2 id="cache-heading"></h2>
+    <p id="summary"></p>
+    <div id="replace-options">
+      <p id="switch-warning"></p>
+      <button id="save-current">Save Current Cache</button>
+    </div>
+    <div id="export-options">
+      <p id="export-summary"></p>
+      <p>Unencrypted ZIP. Includes all saved notes, private writing, images, pins and cache details. Keep it somewhere safe.</p>
+      <a id="save-backup">Download ZIP</a>
+    </div>
+    <div id="decision">
+      <p>Check the file in Downloads or Files before continuing.</p>
+      <label><select id="protection" aria-label="Current cache backup">
+        <option value="">Choose before replacing…</option>
+        <option value="verified">I verified my separate copy</option>
+        <option value="skip">Continue without a separate copy</option>
+      </select></label>
+      <button id="replace">Replace current cache</button>
+    </div>
+    <p role="alert"></p>
+    <button id="close-cache">Cancel</button>
   </dialog>
 </body>
 </html>

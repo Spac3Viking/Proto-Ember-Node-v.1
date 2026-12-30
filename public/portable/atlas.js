@@ -89,10 +89,12 @@ function paintPins() {
     list.replaceChildren(new Option('Pins (' + pins.length + ')', ''));
     field('markers').replaceChildren();
     pins.forEach((pin, i) => {
-        const label = (i + 1) + '. ' + pin.name + (pin.category ? ' · ' + pin.category : '');
+        const mark = pin.mark || vocabulary.initial;
+        const label = (i + 1) + '. ' + pin.name + (pin.category ? ' · ' + pin.category : '') +
+            ' · ' + mark.name + ' · ' + mark.color;
         list.add(new Option(label, i));
         const marker = document.createElement('button');
-        marker.textContent = i + 1;
+        drawMark(marker, mark);
         marker.title = label;
         marker.setAttribute('aria-label', label);
         marker.style.left = pin.x * 100 + '%';
@@ -128,6 +130,7 @@ async function openAtlas(id) {
 }
 
 function switchWorkspace(atlas) {
+    field('cache-controls').hidden = atlas;
     field('notebook').hidden = atlas;
     field('atlas').hidden = !atlas;
     field('notes-tab').setAttribute('aria-pressed', String(!atlas));
@@ -161,8 +164,7 @@ field('map-details').onclick = () => {
 };
 field('cancel-map').onclick = () => mapDialog.close();
 field('delete-map').onclick = () => run(async () => {
-    if (!window.confirm('Remove this image and all its pins and field notes?')) return;
-    await store.saveMap(selectedMap, true);
+    if (!await deleteRecord('maps', selectedMap)) return;
     mapDialog.close();
     await openAtlas();
 });
@@ -181,16 +183,22 @@ field('pin-list').onchange = event => {
     editPin(index, selectedMap.pins[index]);
 };
 function editPin(index, pin) {
-    if (busy) return;
-    editingPin = { index, x: pin.x, y: pin.y };
+    return run(() => presentPin(index, pin));
+}
+async function presentPin(index, pin) {
+    editingPin = { index, x: pin.x, y: pin.y, links: [...(pin.links || [])], mark: pin.mark || vocabulary.initial };
+    field('mark-picker').open = false;
+    updateMark();
+    await linkEditor('pin', editingPin.links);
     field('pin-heading').textContent = index < 0 ? 'New field pin' : 'Field pin ' + (index + 1);
     field('pin-error').textContent = '';
     field('pin-name').value = pin.name || '';
     field('category').value = pin.category || '';
     field('field-note').value = pin.text || '';
     field('delete-pin').hidden = index < 0;
+    await refresh();
     const copy = field('copy-note');
-    copy.replaceChildren(new Option('Append a saved note…', ''));
+    copy.replaceChildren(new Option('Append an independent copy…', ''));
     for (const option of library.options) {
         if (option.value) copy.add(new Option(option.text, option.value));
     }
@@ -221,7 +229,9 @@ function savePin(remove) {
             if (!name) throw new Error('Name this point of interest.');
             const text = field('field-note').value;
             if (new TextEncoder().encode(text).length > notebookCore.maxBytes) throw new Error('Field note exceeds 2 MiB.');
-            pins[index < 0 ? pins.length : index] = { x, y, name, category: field('category').value.trim(), text };
+            const id = index < 0 ? crypto.randomUUID() : pins[index].id;
+            pins[index < 0 ? pins.length : index] = { id, x, y, name, category: field('category').value.trim(), text,
+                mark: editingPin.mark, links: editingPin.links };
         }
         selectedMap = await store.saveMap({ ...selectedMap, pins });
         paintPins();

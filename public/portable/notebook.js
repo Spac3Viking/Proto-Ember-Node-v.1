@@ -7,10 +7,23 @@ const library = field('library');
 const statusLine = field('status');
 let store;
 let active = { title: '', text: '' };
+let noteLinks = [];
+const trail = [];
 let busy = false;
 
+async function cacheHeader() {
+    const { meta, recovery } = await store.info();
+    field('cache-name').textContent = meta.title || 'Untitled cache';
+    field('recover').hidden = !recovery;
+}
+
+field('about').onclick = () => field('intro').showModal();
+field('close-intro').onclick = () => field('intro').close();
+field('intro').onclose = () => field('about').focus({ preventScroll: true });
+
 function changed() {
-    return title.value !== active.title || body.value !== active.text;
+    return title.value !== active.title || body.value !== active.text ||
+        JSON.stringify(noteLinks) !== JSON.stringify(active.links || []);
 }
 
 function canLeave() {
@@ -19,6 +32,9 @@ function canLeave() {
 
 function show(note, message) {
     active = note;
+    noteLinks = [...(note.links || [])];
+    field('attach').textContent = noteLinks.length ? 'Links (' + noteLinks.length + ')' : 'Attach';
+    field('download').textContent = /\.txt$/i.test(note.source) ? 'Download .txt' : 'Download .md';
     title.value = note.title;
     body.value = note.text;
     body.scrollTop = 0;
@@ -53,6 +69,7 @@ async function run(task) {
         title.readOnly = body.readOnly = false;
         buttons.forEach(control => { control.disabled = false; });
         field('handoff').disabled = field('atlas-tab').disabled = field('save').disabled = library.disabled =
+            field('attach').disabled = field('new-cache').disabled = field('cache-info').disabled = field('recover').disabled =
             field('backup').disabled = field('restore').disabled = !store;
     }
 }
@@ -62,7 +79,7 @@ function edited() {
 }
 title.oninput = body.oninput = edited;
 window.addEventListener('beforeunload', event => {
-    if (changed()) {
+    if (changed() || trail.some(frame => frame.dirty)) {
         event.preventDefault();
         event.returnValue = true;
     }
@@ -86,7 +103,7 @@ library.onchange = () => {
 };
 
 field('save').onclick = () => run(async () => {
-    const note = await store.save({ ...active, title: title.value, text: body.value });
+    const note = await store.save({ ...active, links: noteLinks, title: title.value, text: body.value });
     show(note, 'Saved in this browser.');
     await refresh();
 });
@@ -109,71 +126,17 @@ field('file').onchange = event => {
 field('download').onclick = () => {
     const link = document.createElement('a');
     link.download = notebookCore.filenameFor(title.value);
+    if (/\.txt$/i.test(active.source)) link.download = link.download.slice(0, -3) + '.txt';
     link.href = URL.createObjectURL(new Blob([body.value], { type: 'text/markdown;charset=utf-8' }));
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     statusLine.textContent = 'Download requested. Check your downloads.' + (changed() ? ' Browser edits still unsaved.' : '');
 };
 
-const backupDialog = field('backup-dialog');
-const downloadBackup = field('save-backup');
-function totals(notes, maps) {
-    const count = (n, label) => n + ' ' + label + (n === 1 ? '' : 's');
-    return count(notes.length, 'note') + ' · ' + count(maps.length, 'image') + ' · ' +
-        count(maps.reduce((sum, map) => sum + map.pins.length, 0), 'pin');
-}
-field('backup').onclick = () => run(async () => {
-    if (changed()) throw new Error('Save your edits in this browser before backing up.');
-    const { notes, maps } = await store.snapshot();
-    const bytes = await notebookBackup.encode(notes, maps);
-    const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '-');
-    downloadBackup.download = 'Ember-Node-' + stamp + 'Z.json';
-    downloadBackup.href = URL.createObjectURL(new Blob([bytes], { type: 'application/json' }));
-    field('summary').textContent = totals(notes, maps) +
-        ' · ' + Math.ceil(bytes.length / 1024) + ' KiB';
-    backupDialog.showModal();
-});
-field('close-backup').onclick = () => backupDialog.close();
-downloadBackup.onclick = () => {
-    statusLine.textContent = 'Backup requested. Check your downloads for ' + downloadBackup.download;
-    backupDialog.close();
-};
-backupDialog.onclose = () => {
-    const url = downloadBackup.href;
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-};
-
-field('restore').onclick = () => {
-    if (changed()) {
-        statusLine.textContent = 'Save your edits in this browser before restoring.';
-        return;
-    }
-    field('backup-file').click();
-};
-field('backup-file').onchange = event => {
-    const file = event.target.files[0];
-    event.target.value = '';
-    if (!file || changed()) return;
-    run(async () => {
-        notebookBackup.checkSize(file.size);
-        const data = await notebookBackup.decode(await file.arrayBuffer());
-        const date = new Date(data.created).toLocaleString();
-        for (const map of data.maps) await checkImage(map.image);
-        if (!window.confirm('Restore backup from ' + date + '?\n' + totals(data.notes, data.maps) +
-            '\nExisting records will stay. Matching records will be skipped.')) return;
-        const count = await store.restore(data);
-        const latest = await refresh();
-        if (!field('atlas').hidden) await openAtlas();
-        const message = 'Notes added: ' + count.notes + ' · Images added: ' + count.maps +
-            ' · Already present: ' + (data.notes.length + data.maps.length - count.notes - count.maps);
-        if (!active.id && latest) show(await store.load(latest.id), message);
-        else statusLine.textContent = message;
-    });
-};
-
 run(async () => {
     try {
         store = await openNotebook();
+        await cacheHeader();
         const latest = await refresh();
         if (latest) show(await store.load(latest.id), 'Opened from this browser.');
         else statusLine.textContent = 'New note. Save when ready.';
