@@ -106,7 +106,7 @@ const notebookBackup = (() => {
         return result;
     }
 
-    return { checkSize, encode, decode, additions };
+    return { checkSize, encode, decode, additions, validate };
 })();
 
 if (typeof module !== 'undefined') module.exports = notebookBackup;
