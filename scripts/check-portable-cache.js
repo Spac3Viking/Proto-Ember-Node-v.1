@@ -117,8 +117,53 @@ async function check(browser, url, root) {
     await reopen();
     assert.deepEqual(await snapshot(), full);
     assert.deepEqual(await previous(), next);
+    await click('attach');
+    await p.waitForSelector('#attachments[open]');
+    await p.setInputFiles('#attachment-file', {
+        name: 'field-slip.txt', mimeType: 'text/plain', buffer: Buffer.from('private field slip'),
+    });
+    await p.waitForSelector('#note-links .link-row');
+    await click('done-links');
+    await click('save');
+    await wait();
+    await click('handoff');
+    await p.fill('#question', 'Review');
+    await p.selectOption('#pick-note', String(full.notes[0].id));
+    await click('review');
+    assert.match(await p.inputValue('#package-text'), /Observation/);
+    assert.doesNotMatch(await p.inputValue('#package-text'), /private field slip|field-slip/);
+    await click('close-exchange');
+    await click('atlas-tab');
+    await p.tap('#markers button');
+    await p.tap('#mark-picker summary');
+    await p.tap('#symbols details:nth-child(3) summary');
+    await p.locator('[data-group="futhark"]').first().tap();
+    await p.tap('[data-color="green"]');
+    await p.selectOption('#pin-links select', 'note:' + full.notes[0].id);
+    await click('save-pin');
+    await p.waitForSelector('#pin-dialog', { state: 'hidden' });
+    const linked = await snapshot();
+    assert.equal(linked.maps[0].pins[0].mark.char, 'ᚠ');
+    assert.equal(linked.maps[0].pins[0].mark.color, 'green');
+    await p.tap('#markers button');
+    await p.tap('#pin-links .link-row button:first-child');
+    await wait();
+    await p.fill('#text', 'unsaved parent draft');
+    await click('attach');
+    await p.tap('#note-links .link-row button:first-child');
+    await wait();
+    assert.equal(await p.inputValue('#text'), 'private field slip');
+    await click('trail');
+    await p.waitForSelector('#attachments[open]');
+    assert.equal(await p.inputValue('#text'), 'unsaved parent draft');
+    await click('done-links');
+    await click('save');
+    await wait();
+    await click('trail');
+    await p.waitForSelector('#pin-dialog[open]');
+    assert.equal(await p.inputValue('#pin-name'), 'Creek');
     assert.deepEqual(errors, []);
-    console.log('PASS offline cache round trip, cancellation, stale tab, interrupted write and simulated quota failure');
+    console.log('PASS offline recovery, stale tab, simulated quota failure, links, markers, drafts and handoff privacy');
 }
 
 async function main() {

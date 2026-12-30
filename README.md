@@ -46,7 +46,11 @@ The Atlas works offline. Images and annotations stay in the browser until you
 download a backup. See [Field Atlas](docs/PASS_07_FIELD_ATLAS.md) for image
 limits and how pinned notes work.
 
-## Local Pass 01 preview
+## Local Pass 02 preview
+
+The [relationships and markers guide](docs/PORTABLE_CACHE_PASS_02.md)
+covers linked notes and images, editable templates, marker choices and Back.
+The preview writes version 2 cache ZIPs and reads Pass 01 ZIPs.
 
 The live Pass 08 app still uses JSON backups and additive restore. This local
 preview uses one active cache and one automatic local recovery copy. Test it
