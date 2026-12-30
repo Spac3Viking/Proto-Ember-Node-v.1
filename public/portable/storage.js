@@ -104,10 +104,22 @@ function notebookStore(db, generation) {
                     try {
                         const state = tx.objectStore('state');
                         state.put(previous, 'previous');
+                        const dangling = cacheFormat.missing(next);
                         for (const name of ['notes', 'maps']) {
                             const target = tx.objectStore(name);
                             target.clear();
                             for (const record of next[name]) target.add(record);
+                            // Advance the auto-increment counter beyond deleted targets
+                            // on a fresh device so a later addition cannot hijack a link.
+                            const prefix = name === 'notes' ? 'note:' : 'image:';
+                            let reserve = 0;
+                            for (const ref of dangling) {
+                                if (ref.startsWith(prefix)) reserve = Math.max(reserve, Number(ref.slice(prefix.length)));
+                            }
+                            if (reserve) {
+                                target.add({ id: reserve });
+                                target.delete(reserve);
+                            }
                         }
                         state.put({ meta: next.meta, revision: info.revision + 1, generation: info.generation + 1 }, 'active');
                         done(info.generation + 1);
@@ -116,12 +128,24 @@ function notebookStore(db, generation) {
             }, expected);
             generation = updated;
         },
-        saveMap: (map, remove = false) => transact(['maps'], 'readwrite', (tx, info, done, fail) => {
+        remove: (name, record, expected) => transact([name], 'readwrite', (tx, info, done, fail) => {
+            const table = tx.objectStore(name);
+            const current = table.get(record.id);
+            current.onsuccess = () => {
+                if (current.result?.version !== record.version) {
+                    fail(new Error('Record changed. Reopen it before deleting.'));
+                    return;
+                }
+                touch(tx, info);
+                table.delete(record.id);
+            };
+        }, expected),
+        saveMap: map => transact(['maps'], 'readwrite', (tx, info, done, fail) => {
             touch(tx, info);
             const maps = tx.objectStore('maps');
             const next = { ...map, updated: Date.now(), version: (map.version || 0) + 1 };
             function finish(write) {
-                write.onsuccess = () => done(remove ? null : { ...next, id: write.result });
+                write.onsuccess = () => done({ ...next, id: write.result });
             }
             if (!map.id) {
                 finish(maps.add(next));
@@ -133,7 +157,7 @@ function notebookStore(db, generation) {
                     fail(new Error('Image changed elsewhere. Reopen the Atlas before editing.'));
                     return;
                 }
-                finish(remove ? maps.delete(map.id) : maps.put(next));
+                finish(maps.put(next));
             };
         }),
         list: (name = 'notes') => read((store, done) => {

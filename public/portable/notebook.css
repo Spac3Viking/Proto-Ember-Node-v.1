@@ -100,3 +100,44 @@ dialog p { margin: 1rem 0; font-size: .9rem; }
 #replace { color: var(--amber); border-color: var(--amber); }
 #close-cache { margin-top: .7rem; width: 100%; }
 #cache-dialog button, #cache-dialog a { text-align: center; width: 100%; }
+section:has(#trail:not([hidden])) { grid-template-rows: auto auto minmax(17rem, 1fr) auto auto; }
+#trail { color: var(--amber); text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dialog-back { float: right; margin: 0 0 .35rem .5rem; font-size: .8rem; }
+#mark-picker, #note-links { clear: both; }
+#attach { flex: none; }
+#template-list { display: grid; gap: .45rem; margin-bottom: 1rem; }
+#template-list button { text-align: left; }
+#delete-note, #delete-map { color: #ff998c; }
+#attachments p { overflow-wrap: anywhere; font-size: .84rem; }
+#attachments p:empty { display: none; }
+#pin-links, #note-links { margin-block: .6rem; }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem; margin-top: .35rem; }
+.link-row > :first-child { text-align: left; overflow-wrap: anywhere; }
+.link-row > span, .link-row > :last-child { color: var(--amber); }
+#markers button, #mark-sample, #symbols button {
+    font: 1.32rem/1 "Segoe UI Historic", "Segoe UI Symbol", sans-serif;
+}
+#markers button, #mark-sample {
+    background: #08100e;
+    color: var(--swatch);
+    border: 2px solid var(--swatch);
+    box-shadow: 0 0 0 2px #07100e, 0 0 0 3px #fff9;
+}
+#markers button:hover { color: #08100e; background: var(--swatch); }
+#mark-sample { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; vertical-align: middle; }
+#mark-picker { margin-top: .65rem; }
+#mark-picker summary { overflow-wrap: anywhere; }
+#mark-label { margin-left: .4rem; }
+#colors, #symbols details div { display: grid; gap: .4rem; margin-block: .6rem; }
+#colors { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#colors button { color: var(--swatch); border-bottom: 3px solid; padding: .32rem .1rem; font-size: .8rem; }
+#colors button[aria-pressed="true"]::before { content: '✓ '; }
+#symbols details div { grid-template-columns: repeat(auto-fit,minmax(2.4rem,1fr)); }
+#symbols button { padding: .2rem; min-height: 2.6rem; overflow-wrap: anywhere; }
+#symbols button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); background: #31210d; }
+#symbols details + details { margin-top: .4rem; }
+#symbols button.fallback { font-size: .74rem; }
+@media(max-width: 480px) {
+    #new, #templates, #open { padding-inline: .2rem; }
+    #atlas-tools select { flex-basis: 4rem; }
+}

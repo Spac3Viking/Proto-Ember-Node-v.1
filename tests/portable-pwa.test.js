@@ -29,7 +29,7 @@ test('the static package includes only portable assets and resolves under a proj
     expect(fs.readdirSync(dir).sort()).toEqual([
         '.nojekyll', 'atlas.js', 'backup.js', 'cache-format.js', 'cache.js', 'core.js', 'handoff.js', 'icon-180.png', 'icon-192.png',
         'icon-512.png', 'index.html', 'manifest.webmanifest', 'notebook.css',
-        'notebook.js', 'offline.js', 'storage.js', 'style.css', 'sw.js', 'zip.js',
+        'notebook.js', 'offline.js', 'relationships.js', 'storage.js', 'style.css', 'sw.js', 'vocabulary.js', 'zip.js',
     ]);
 });
 

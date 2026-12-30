@@ -39,6 +39,7 @@
     }
 
     function requireSaved() {
+        if (trail.some(frame => frame.dirty)) throw new Error('Use Back to finish earlier drafts before changing caches.');
         if (changed()) throw new Error('Save your draft in this browser before switching or exporting caches.');
     }
 
@@ -115,6 +116,8 @@
             next = { meta: cacheFormat.blank(), notes: [], maps: [] };
         }
         cacheFormat.validate(next);
+        const missing = cacheFormat.missing(next);
+        if (missing.length) warning += '\nMissing link targets: ' + missing.join(', ');
         for (const map of next.maps) await checkImage(map.image);
         field('switch-warning').textContent = 'Replaces “' + (meta.title || 'Untitled cache') +
             '”. Your current cache becomes the one local recovery copy.' +
@@ -140,6 +143,9 @@
         requireSaved();
         if (!decision.value) throw new Error('Verify a separate copy or explicitly choose to continue without one.');
         await store.replace(next, expected);
+        trail.length = 0;
+        field('trail').hidden = true;
+        document.querySelectorAll('.dialog-back').forEach(button => { button.hidden = true; });
         dismiss();
         selectedMap = null;
         scene.removeAttribute('src');

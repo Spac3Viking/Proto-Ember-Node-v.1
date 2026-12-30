@@ -7,6 +7,8 @@ const library = field('library');
 const statusLine = field('status');
 let store;
 let active = { title: '', text: '' };
+let noteLinks = [];
+const trail = [];
 let busy = false;
 
 async function cacheHeader() {
@@ -20,7 +22,8 @@ field('close-intro').onclick = () => field('intro').close();
 field('intro').onclose = () => field('about').focus({ preventScroll: true });
 
 function changed() {
-    return title.value !== active.title || body.value !== active.text;
+    return title.value !== active.title || body.value !== active.text ||
+        JSON.stringify(noteLinks) !== JSON.stringify(active.links || []);
 }
 
 function canLeave() {
@@ -29,6 +32,9 @@ function canLeave() {
 
 function show(note, message) {
     active = note;
+    noteLinks = [...(note.links || [])];
+    field('attach').textContent = noteLinks.length ? 'Links (' + noteLinks.length + ')' : 'Attach';
+    field('download').textContent = /\.txt$/i.test(note.source) ? 'Download .txt' : 'Download .md';
     title.value = note.title;
     body.value = note.text;
     body.scrollTop = 0;
@@ -63,7 +69,7 @@ async function run(task) {
         title.readOnly = body.readOnly = false;
         buttons.forEach(control => { control.disabled = false; });
         field('handoff').disabled = field('atlas-tab').disabled = field('save').disabled = library.disabled =
-            field('new-cache').disabled = field('cache-info').disabled = field('recover').disabled =
+            field('attach').disabled = field('new-cache').disabled = field('cache-info').disabled = field('recover').disabled =
             field('backup').disabled = field('restore').disabled = !store;
     }
 }
@@ -73,7 +79,7 @@ function edited() {
 }
 title.oninput = body.oninput = edited;
 window.addEventListener('beforeunload', event => {
-    if (changed()) {
+    if (changed() || trail.some(frame => frame.dirty)) {
         event.preventDefault();
         event.returnValue = true;
     }
@@ -97,7 +103,7 @@ library.onchange = () => {
 };
 
 field('save').onclick = () => run(async () => {
-    const note = await store.save({ ...active, title: title.value, text: body.value });
+    const note = await store.save({ ...active, links: noteLinks, title: title.value, text: body.value });
     show(note, 'Saved in this browser.');
     await refresh();
 });
@@ -120,6 +126,7 @@ field('file').onchange = event => {
 field('download').onclick = () => {
     const link = document.createElement('a');
     link.download = notebookCore.filenameFor(title.value);
+    if (/\.txt$/i.test(active.source)) link.download = link.download.slice(0, -3) + '.txt';
     link.href = URL.createObjectURL(new Blob([body.value], { type: 'text/markdown;charset=utf-8' }));
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
