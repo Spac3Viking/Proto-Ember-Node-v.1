@@ -9,15 +9,12 @@ function buildPortable(destination) {
     const root = path.join(__dirname, '../public');
     const portable = path.join(root, 'portable');
     const files = new Map();
-    for (const name of ['style.css', 'ember-node-icon.png']) {
-        files.set(name, fs.readFileSync(path.join(root, name)));
-    }
+    files.set('style.css', fs.readFileSync(path.join(root, 'style.css')));
     for (const name of ['atlas.js', 'handoff.js', 'core.js', 'backup.js', 'storage.js', 'notebook.js', 'notebook.css', 'offline.js',
-        'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) {
+        'cache-format.js', 'cache.js', 'zip.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']) {
         files.set(name, fs.readFileSync(path.join(portable, name)));
     }
     const html = fs.readFileSync(path.join(portable, 'index.html'), 'utf8')
-        .replaceAll('../ember-node-icon.png', 'ember-node-icon.png')
         .replace('../style.css', 'style.css')
         .replace('<!-- offline-entry -->', '<script defer src="offline.js"></script>');
     files.set('index.html', html);

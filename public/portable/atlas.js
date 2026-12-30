@@ -128,6 +128,7 @@ async function openAtlas(id) {
 }
 
 function switchWorkspace(atlas) {
+    field('cache-controls').hidden = atlas;
     field('notebook').hidden = atlas;
     field('atlas').hidden = !atlas;
     field('notes-tab').setAttribute('aria-pressed', String(!atlas));
@@ -221,7 +222,8 @@ function savePin(remove) {
             if (!name) throw new Error('Name this point of interest.');
             const text = field('field-note').value;
             if (new TextEncoder().encode(text).length > notebookCore.maxBytes) throw new Error('Field note exceeds 2 MiB.');
-            pins[index < 0 ? pins.length : index] = { x, y, name, category: field('category').value.trim(), text };
+            const id = index < 0 ? crypto.randomUUID() : pins[index].id;
+            pins[index < 0 ? pins.length : index] = { id, x, y, name, category: field('category').value.trim(), text };
         }
         selectedMap = await store.saveMap({ ...selectedMap, pins });
         paintPins();
