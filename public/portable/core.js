@@ -37,6 +37,8 @@ const notebookCore = (() => {
         }
         return {
             ...(current ? { id: current.id } : {}),
+            ...(draft.links?.length ? { links: draft.links } : {}),
+            ...(draft.source ? { source: draft.source } : {}),
             title: draft.title.trim() || 'Untitled',
             text: draft.text,
             version: current ? current.version + 1 : 1,

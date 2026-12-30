@@ -20,7 +20,7 @@ const cacheZip = (() => {
         if (!valid) throw new Error('Damaged or unsupported cache ZIP. Use the original exported file.');
     }
     function safe(name) {
-        return /^(README\.md|cache\.json|notes\/[1-9]\d*\.md|images\/[1-9]\d*\.(png|jpg)|atlas\/[1-9]\d*\.json)$/.test(name);
+        return /^(README\.md|cache\.json|notes\/[1-9]\d*\.(md|txt)|images\/[1-9]\d*\.(png|jpg)|atlas\/[1-9]\d*\.json)$/.test(name);
     }
     function pack(files) {
         if (files.size > maxEntries) throw new Error('Cache exceeds 4,096 files.');
